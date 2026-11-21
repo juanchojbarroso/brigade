@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+packages/api-client/src/schema.d.ts
+packages/api-client/openapi.json
+apps/api/
+**/.next/
+**/.expo/

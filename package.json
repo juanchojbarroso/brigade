@@ -1,0 +1,26 @@
+{
+  "name": "brigade",
+  "private": true,
+  "scripts": {
+    "api": "cd apps/api && uv run fastapi dev app/main.py --host 0.0.0.0",
+    "api:test": "cd apps/api && uv run pytest -q",
+    "api:seed": "cd apps/api && uv run python -m app.seed",
+    "web": "pnpm --filter web dev",
+    "mobile": "pnpm --filter mobile start",
+    "gen:api": "cd apps/api && uv run python -m app.export_openapi ../../packages/api-client/openapi.json && pnpm --filter @brigade/api-client gen",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint && cd apps/api && uv run ruff check .",
+    "test": "pnpm -r --if-present test && pnpm api:test",
+    "format": "prettier --write . && cd apps/api && uv run ruff format .",
+    "format:check": "prettier --check . && cd apps/api && uv run ruff format --check .",
+    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1",
+    "prettier-plugin-tailwindcss": "^0.8.1"
+  }
+}

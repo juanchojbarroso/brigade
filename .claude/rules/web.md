@@ -1,0 +1,35 @@
+---
+paths:
+  - "apps/web/**"
+---
+
+# Web rules (Next.js 16, owner dashboard)
+
+Next 16 has breaking changes vs. training data. After scaffolding, read the `apps/web/AGENTS.md` that `create-next-app` generates, and the docs in `node_modules/next/dist/docs/`.
+
+## Structure [ARC-06, 01 Architecture]
+
+- `src/app/` only routes and composes. Logic lives in `src/components/`, `src/hooks/`, `src/lib/`.
+- `src/lib/api/client.ts` (Brigade client instance + error mapping), `src/lib/api/queries.ts` (query factory), `src/lib/errors.ts`, `src/lib/config.ts`.
+- Imports use `@/`, except siblings (`./`) [CFG-03].
+- Server Components call the API client directly. Client Components use TanStack Query.
+- `"use client"` only on leaves with state, events or browser APIs [RC-01]. `useSearchParams` inside `<Suspense>` [RC-02].
+- Shareable state (selected week, filters) lives in the URL [HK-02].
+- The API base URL comes from env; no secrets in `NEXT_PUBLIC_*` [SEC-01].
+
+## Styling (adapted: Tailwind + shadcn/ui instead of CSS Modules)
+
+- No literal colours, spacing or radii in components. Use shadcn semantic tokens (`bg-background`, `text-muted-foreground`, `bg-primary`…) defined as CSS variables in `globals.css` [CSS-01…03].
+- Dark mode only redefines the tokens [CSS-02]. Heatmap/chart colours are tokens too (`--chart-1…5`).
+- Respect `prefers-reduced-motion` [CSS-09]. Never remove focus outlines without a replacement [CSS-10].
+
+## Accessibility [A11Y-*]
+
+- One `<h1>` per screen; landmarks (`main`, `header`, `nav`).
+- Every input has a `<label>`; icon buttons have `aria-label`.
+- Async states use `role="status"` / `role="alert"` and `aria-busy`.
+- Touch targets >= 24×24 px. The schedule grid and heatmap must not rely on colour alone (show numbers).
+
+## Tests
+
+Vitest + Testing Library. Query by role and accessible name; `userEvent`, not `fireEvent`.
