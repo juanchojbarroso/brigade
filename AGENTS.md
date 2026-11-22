@@ -41,3 +41,17 @@ Each folder has a README with its planned stack. Rules in `.claude/rules/` load 
 ## Commits
 
 Conventional Commits with the app as scope: `feat(api): …`, `fix(web): …`, `chore(mobile): …`, `docs: …`. One logical change per commit.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues (`juanchojbarroso/brigade`), managed with `gh`; tickets are sub-issues of their spec with native "blocked by" links. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
