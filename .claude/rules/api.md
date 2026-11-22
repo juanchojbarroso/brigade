@@ -5,29 +5,42 @@ paths:
 
 # API rules (FastAPI, Python 3.12)
 
-No team standard exists for Python yet. These are the language-agnostic rules from the React standard plus Python basics.
+Shared rules apply first; this file only adds stack-specific rules.
+
+Source: Python + FastAPI code standard. Full checklist: `docs/standards/fastapi-review-checklist.md`. Rule IDs in brackets.
+
+## Python 3.12
+
+- The source standard targets 3.14. Write 3.12 syntax: `except (A, B):` (never `except A, B:`), quoted forward refs (`list["Item"]`), `Generator[T, None, None]`.
 
 ## Contract
 
-- Keep the public contract (Pydantic schemas) separate from DB tables. Never return table models directly from an endpoint; use a schema.
-- After any contract change: regenerate `packages/api-client` (`pnpm gen:api`) and commit it together.
-- Endpoint functions are named as the operation (`get_schedule`, `generate_schedule`). Configure `generate_unique_id_function` so that name becomes the TS client operationId.
-- Validate all public input with Pydantic (`Field(ge=…, le=…)`, enums), even if the UI already does [ARC-08].
+- Keep the public contract (Pydantic schemas) separate from DB tables. Never return table models directly from an endpoint; use a schema [FA-DB-01, FA-DB-05].
+- Endpoint functions are named as the operation (`get_schedule`, `generate_schedule`); implements X-API-03 via `generate_unique_id_function` returning that name.
+- Validate all public input with Pydantic (`Field(ge=…, le=…)`, enums), even if the UI already does [FA-DB-02].
 
 ## Errors
 
-- Raise `HTTPException` with a clear status: 404 missing resource, 422 invalid input. Each status/message means one thing. No stack traces or internal details in responses.
-- Unknown or missing data → the most restrictive default (unavailable, not available) [SEC-08].
+- Implements X-ERR-01 via domain exceptions raised in services and one `exception_handler` that renders the envelope; override the 422 handler too [FA-ERR-01, FA-ERR-02, FA-ERR-04].
+- No stack traces or internal details in responses [FA-ERR-05].
+- Implements X-SEC-05: unknown or missing data → the most restrictive default (unavailable, not available).
+
+## Ownership (once auth exists)
+
+- Implements X-TEN-01 via fields like `owner_id` set from the token, never from the body [FA-DB-11].
+- Implements X-TEN-02 via a `get_owned_x` dependency: load by id scoped to the token's tenant/owner, raise not-found otherwise [FA-ARQ-07, FA-SEC-06]. No unscoped `session.get(Model, id)` in routes.
 
 ## Code
 
 - Formatting and lint: `uv run ruff format` + `uv run ruff check --fix`. Must be clean before committing.
-- Type hints on every function signature. No business numbers inline: constants at module top in `SCREAMING_SNAKE` with units (`TIME_LIMIT_S`).
+- Type hints on every function signature. No business numbers inline: constants at module top in `SCREAMING_SNAKE` with units (`TIME_LIMIT_SECONDS`) [X-CFG-03].
 - Layers: routes (thin) → services (glue: DB + domain) → pure domain modules. The solver is pure (no DB, no FastAPI imports) so it can be unit-tested.
+- The solver is CPU-bound: call it from `def`, not `async def` [FA-API-14].
 - Outbound calls (e.g. a future LLM) always have a timeout.
 
 ## Tests (pytest)
 
 - `tests/test_<module>.py`. Test names describe behaviour and reason (`test_never_assigns_unavailable_slot`).
 - Arrange / Act / Assert separated by blank lines. Solver tests use small hand-built teams, not the seed.
+- Implements X-TST-03 via a SQLite database per test and `dependency_overrides` on `get_db` [FA-TST-01, FA-TST-09].
 - `uv run pytest -q` must stay green.

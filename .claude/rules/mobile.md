@@ -5,11 +5,13 @@ paths:
 
 # Mobile rules (Expo SDK 58, worker app)
 
+Shared rules apply first; this file only adds stack-specific rules.
+
 Expo changes every SDK: check the versioned docs (`https://docs.expo.dev/versions/v<major>.0.0/`), not memory. After scaffolding, read the `apps/mobile/AGENTS.md` that `create-expo-app` generates.
 
 - Install native-touching packages with `npx expo install`, never plain `pnpm add`.
 - Must run in **Expo Go**: no custom native code, no config plugins that need a dev build.
-- The API base URL comes from `EXPO_PUBLIC_API_URL`; on a real device it is the laptop's LAN IP, never `localhost`.
+- The API base URL comes from `EXPO_PUBLIC_API_URL`; on a real device it is the laptop's LAN IP, never `localhost`. `EXPO_PUBLIC_*` is public (X-CFG-02).
 - Same TS, naming, error and TanStack Query rules as `typescript.md`. Shared logic goes in `packages/`, not copied from web.
 - Structure: `src/screens/` (compose only), `src/components/`, `src/hooks/`, `src/lib/{api,errors,config}.ts`.
 - Styling: `StyleSheet.create` with values from one `src/lib/theme.ts` (colours, spacing, radii, font sizes). No literal values in components. Support light and dark via `useColorScheme`.
