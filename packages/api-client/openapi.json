@@ -25,10 +25,109 @@
           }
         }
       }
+    },
+    "/me": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Get Me",
+        "operationId": "get_me",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPublic"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/demo/users": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "List Demo Users",
+        "description": "Public demo switcher: the one token-issuing endpoint X-SEC-01 allows. Lists every seeded user.",
+        "operationId": "list_demo_users",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoUsersPublic"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "DEMO_MODE is off"
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "DemoUserPublic": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "restaurant_name": {
+            "type": "string",
+            "title": "Restaurant Name"
+          },
+          "demo_token": {
+            "type": "string",
+            "title": "Demo Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "role",
+          "restaurant_name",
+          "demo_token"
+        ],
+        "title": "DemoUserPublic"
+      },
+      "DemoUsersPublic": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DemoUserPublic"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "count"
+        ],
+        "title": "DemoUsersPublic"
+      },
       "HealthStatus": {
         "properties": {
           "status": {
@@ -42,6 +141,43 @@
           "status"
         ],
         "title": "HealthStatus"
+      },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "manager",
+          "worker"
+        ],
+        "title": "Role"
+      },
+      "UserPublic": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "restaurant_name": {
+            "type": "string",
+            "title": "Restaurant Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "role",
+          "restaurant_name"
+        ],
+        "title": "UserPublic",
+        "description": "Who the caller is. No ids or token: the UI only shows it."
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }

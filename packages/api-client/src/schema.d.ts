@@ -21,10 +21,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Me */
+        get: operations["get_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/demo/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Demo Users
+         * @description Public demo switcher: the one token-issuing endpoint X-SEC-01 allows. Lists every seeded user.
+         */
+        get: operations["list_demo_users"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** DemoUserPublic */
+        DemoUserPublic: {
+            /** Name */
+            name: string;
+            role: components["schemas"]["Role"];
+            /** Restaurant Name */
+            restaurant_name: string;
+            /** Demo Token */
+            demo_token: string;
+        };
+        /** DemoUsersPublic */
+        DemoUsersPublic: {
+            /** Data */
+            data: components["schemas"]["DemoUserPublic"][];
+            /** Count */
+            count: number;
+        };
         /** HealthStatus */
         HealthStatus: {
             /**
@@ -32,6 +86,22 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /**
+         * Role
+         * @enum {string}
+         */
+        Role: "manager" | "worker";
+        /**
+         * UserPublic
+         * @description Who the caller is. No ids or token: the UI only shows it.
+         */
+        UserPublic: {
+            /** Name */
+            name: string;
+            role: components["schemas"]["Role"];
+            /** Restaurant Name */
+            restaurant_name: string;
         };
     };
     responses: never;
@@ -59,6 +129,53 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HealthStatus"];
                 };
+            };
+        };
+    };
+    get_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPublic"];
+                };
+            };
+        };
+    };
+    list_demo_users: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoUsersPublic"];
+                };
+            };
+            /** @description DEMO_MODE is off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

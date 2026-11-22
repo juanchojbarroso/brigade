@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiHealth } from "./api-health";
 
 const mockGet = vi.hoisted(() => vi.fn());
+vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@/lib/api/client", () => ({ apiClient: { GET: mockGet } }));
 
 describe("ApiHealth", () => {

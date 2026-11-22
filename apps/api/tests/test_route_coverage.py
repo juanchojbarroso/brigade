@@ -3,7 +3,6 @@
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute, iter_route_contexts
-from fastapi.testclient import TestClient
 from starlette.routing import BaseRoute
 
 from app.auth import current_user
@@ -125,19 +124,31 @@ def test_guard_accepts_current_user_nested_in_another_dependency() -> None:
     assert unprotected == []
 
 
-def test_current_user_stub_rejects_with_401_until_auth_exists() -> None:
+def test_public_allowlist_only_names_routes_the_app_has_so_it_cannot_hide_a_future_route() -> None:
     # Arrange
-    app = FastAPI()
-
-    @app.get("/me", dependencies=[Depends(current_user)])
-    def get_me() -> dict[str, str]:
-        return {}
+    app = create_app()
 
     # Act
-    response = TestClient(app).get("/me")
+    existing = {(m, ctx.path) for ctx in iter_route_contexts(app.routes) for m in _methods(ctx.original_route)}
 
     # Assert
-    assert response.status_code == 401
+    assert existing >= PUBLIC_ROUTES
+
+
+def test_me_is_guarded_by_current_user_not_by_the_allowlist() -> None:
+    # Arrange
+    app = create_app()
+
+    # Act
+    guarded = {
+        (m, ctx.path)
+        for ctx in iter_route_contexts(app.routes)
+        if isinstance(ctx.original_route, APIRoute) and _depends_on_current_user(ctx.dependant)
+        for m in _methods(ctx.original_route)
+    }
+
+    # Assert
+    assert ("GET", "/me") in guarded
 
 
 def test_guard_flags_a_non_public_method_on_a_public_path() -> None:

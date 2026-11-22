@@ -13,6 +13,18 @@ curl localhost:8000/health   # {"status":"ok"}
 
 Interactive docs: http://localhost:8000/docs
 
+## Demo users
+
+With `DEMO_MODE=true`, every start drops and re-seeds the database with two fake restaurants (Mercado Lunch Bar, lunch-heavy; Noche Bistro, dinner-heavy), each with a manager and three workers. Demo tokens change on every start.
+
+With `DEMO_MODE=true`, `GET /demo/users` lists them with their demo token, and `GET /me` with `Authorization: Bearer <token>` says who you are. With it off (the default), `/demo/users` is 404 and every token is rejected with 401.
+
+```sh
+DEMO_MODE=true pnpm api
+TOKEN=$(curl -s localhost:8000/demo/users | jq -r '.data[0].demo_token')
+curl -H "Authorization: Bearer $TOKEN" localhost:8000/me
+```
+
 Settings come from env vars or `apps/api/.env` (see `.env.example`): `DATABASE_URL` (default SQLite file), `DEMO_MODE` (default `false`), `CORS_ORIGINS` (JSON list).
 
 ## Test and lint
@@ -41,10 +53,12 @@ Each `operationId` is the endpoint function name (`get_health`), which becomes t
 | `app/main.py`   | App factory (`create_app`), CORS, routers                               |
 | `app/config.py` | Settings (pydantic-settings)                                            |
 | `app/db.py`     | SQLModel engine and `get_session` dependency                            |
-| `app/auth.py`   | `current_user` dependency (stub: always 401 until auth lands)           |
+| `app/auth.py`   | `current_user`: demo bearer token → user (role, restaurant); else 401   |
+| `app/models.py` | DB tables (`Restaurant`, `User`)                                        |
+| `app/seed.py`   | Fake demo data, rebuilt on every start (`pnpm api:seed` by hand)        |
 | `app/routes/`   | Thin HTTP routes                                                        |
 | `app/services/` | Glue: DB + domain                                                       |
 | `app/domain/`   | Pure logic, no DB/FastAPI imports                                       |
 | `tests/`        | pytest. `test_route_coverage.py` fails if a non-public route lacks auth |
 
-**Tenant-isolation guard:** every route must depend on `current_user` unless its path is in `PUBLIC_PATHS` in `tests/test_route_coverage.py`.
+**Tenant-isolation guard:** every route must depend on `current_user` unless its `(method, path)` is in `PUBLIC_ROUTES` in `tests/test_route_coverage.py`.

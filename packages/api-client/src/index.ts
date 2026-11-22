@@ -7,7 +7,23 @@ export type { components, paths };
 export type ApiClient = Client<paths>;
 
 export type HealthStatus = components["schemas"]["HealthStatus"];
+export type Role = components["schemas"]["Role"];
+export type UserPublic = components["schemas"]["UserPublic"];
+export type DemoUserPublic = components["schemas"]["DemoUserPublic"];
 
-export function createApiClient(baseUrl: string): ApiClient {
-  return createClient<paths>({ baseUrl });
+/** Reads the caller's token for each request (a cookie on web, SecureStore on mobile); none → no header. */
+export type GetToken = () => string | undefined | Promise<string | undefined>;
+
+export function createApiClient(baseUrl: string, getToken?: GetToken): ApiClient {
+  const client = createClient<paths>({ baseUrl });
+  if (getToken) {
+    client.use({
+      async onRequest({ request }) {
+        const token = await getToken();
+        if (token) request.headers.set("Authorization", `Bearer ${token}`);
+        return request;
+      },
+    });
+  }
+  return client;
 }
