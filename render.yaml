@@ -1,0 +1,24 @@
+# Render Blueprint for the API (free plan, no card). The web is on Vercel; see README → Deploy.
+services:
+  - type: web
+    name: brigade-api
+    runtime: python
+    plan: free
+    rootDir: apps/api
+    branch: main
+    autoDeployTrigger: commit
+    # uv installs the locked deps into apps/api/.venv, which ships with the build.
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    startCommand: .venv/bin/fastapi run app/main.py --port $PORT
+    healthCheckPath: /health
+    envVars:
+      # Render's Python, so the .venv doesn't point at a uv-downloaded Python outside the build.
+      - key: PYTHON_VERSION
+        value: 3.12.11
+      - key: UV_PYTHON_DOWNLOADS
+        value: never
+      - key: DEMO_MODE
+        value: "true"
+      # JSON list with the Vercel URL, e.g. ["https://brigade.vercel.app"]. Asked for when the Blueprint is created.
+      - key: CORS_ORIGINS
+        sync: false

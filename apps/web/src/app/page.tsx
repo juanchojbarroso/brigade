@@ -2,6 +2,10 @@ import { Suspense } from "react";
 
 import { ApiHealth, ApiHealthSkeleton } from "@/components/api-health";
 
+// Seconds Vercel lets this render run: above API_TIMEOUT_MS so a cold API ends in our message, not a 504.
+// Must be a literal for static analysis. Hobby with Fluid compute (the default) allows up to 300.
+export const maxDuration = 120;
+
 export default function HomePage() {
   return (
     <main className="max-w-content mx-auto w-full px-4 py-6 md:px-6">

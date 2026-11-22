@@ -4,7 +4,7 @@ export type ErrorCode = "network" | "timeout" | "server_error";
 
 export const USER_MESSAGES: Record<ErrorCode, string> = {
   network: "Can't reach the API. Check that it is running.",
-  timeout: "The API took too long to answer.",
+  timeout: "The API took too long to answer. It may be waking up: retry in a minute.",
   server_error: "The API answered with an error.",
 };
 
