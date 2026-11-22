@@ -1,0 +1,34 @@
+[project]
+name = "brigade-api"
+version = "0.1.0"
+description = "Brigade API: demand-driven staff scheduling for restaurants"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]>=0.165.0",
+    "pydantic-settings>=2.16.3",
+    "sqlmodel>=0.0.50",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+# Only FastAPI's "Duplicate Operation ID" warning fails the suite: a duplicate would drop a TS client method.
+filterwarnings = ["error:Duplicate Operation ID:UserWarning"]

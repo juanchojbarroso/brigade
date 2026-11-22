@@ -41,6 +41,6 @@ Source: Python + FastAPI code standard. Full checklist: `docs/standards/fastapi-
 ## Tests (pytest)
 
 - `tests/test_<module>.py`. Test names describe behaviour and reason (`test_never_assigns_unavailable_slot`).
-- Arrange / Act / Assert separated by blank lines. Solver tests use small hand-built teams, not the seed.
+- Implements X-TST-04 (Arrange / Act / Assert; the `pytest.raises` case is in the shared rule). Solver tests use small hand-built teams, not the seed.
 - Implements X-TST-03 via a SQLite database per test and `dependency_overrides` on `get_db` [FA-TST-01, FA-TST-09].
 - `uv run pytest -q` must stay green.

@@ -75,6 +75,7 @@ X-TEN and X-SEC-02…04 apply once auth exists (not in the MVP).
 - X-TST-01 Test names describe the behaviour and its reason, same convention in all apps.
 - X-TST-02 Security properties (ownership, auth required, no secret in a response) are pinned by tests.
 - X-TST-03 Each test is isolated. API tests run against a real database (SQLite here), isolated per test.
+- X-TST-04 Tests follow Arrange / Act / Assert: three blocks separated by blank lines, marked `# Arrange` / `# Act` / `# Assert` (`// …` in TS). Skip an empty block; one Act per test. When the outcome is an exception or a rejection, the asserting construct is the combined Act / Assert block (`with pytest.raises(...)`, `expect(() => …).toThrow()`, `await expect(p).rejects`).
 
 ## Done [X-DOD]
 

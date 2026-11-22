@@ -62,6 +62,7 @@ How each stack implements a rule is in the last two columns. "—" means the rul
 | X-TST-01  | Behaviour-describing test names, same convention everywhere                                | `test_never_assigns_unavailable_slot`                                          | `it("never assigns an unavailable slot")` (RX-TST-02) |
 | X-TST-02  | Security properties pinned by tests                                                        | FA-TST-06                                                                      | —                                                     |
 | X-TST-03  | Per-test isolation; API tests on a real DB (SQLite here), isolated per test                | Override `get_db` per test (FA-TST-01, FA-TST-09)                              | —                                                     |
+| X-TST-04  | Arrange / Act / Assert, blank-line separated and commented; one Act; skip empty blocks     | `# Arrange` / `# Act` / `# Assert`; `pytest.raises` = Act + Assert             | `// …` markers; `toThrow()`/`rejects` = Act + Assert  |
 | X-DOD-01  | Definition of done in `AGENTS.md`                                                          | —                                                                              | —                                                     |
 
 Rules about auth (X-TEN, X-SEC-02…04) apply once auth exists; auth is out of the MVP scope (`docs/product.md`).
