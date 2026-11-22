@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+/* Tokens mirror DESIGN.md (source of truth). Dark mode only redefines them. */
+:root {
+  --background: #ffffff;
+  --foreground: #111111;
+  --border: #111111;
+  --muted: #ebebeb;
+  --muted-foreground: #595959;
+  --rule: #808080;
+  --primary: #111111;
+  --primary-foreground: #ffffff;
+  --accent: #111111;
+  --accent-foreground: #ffffff;
+  --link: #0000ff;
+  --ring: #5555ff;
+  --destructive: #cc0000;
+  --destructive-foreground: #ffffff;
+  --warning: #ffff00;
+  --warning-foreground: #111111;
+  --chart-1: #ffffff;
+  --chart-2: #d9d9d9;
+  --chart-3: #a6a6a6;
+  --chart-4: #595959;
+  --chart-5: #111111;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #111111;
+    --foreground: #ffffff;
+    --border: #ffffff;
+    --muted: #262626;
+    --muted-foreground: #a6a6a6;
+    --primary: #ffffff;
+    --primary-foreground: #111111;
+    --accent: #ffffff;
+    --accent-foreground: #111111;
+    --link: #7a7aff;
+    --ring: #7a7aff;
+    --destructive: #ff5c5c;
+    --destructive-foreground: #111111;
+    --chart-1: #111111;
+    --chart-2: #595959;
+    --chart-3: #a6a6a6;
+    --chart-4: #d9d9d9;
+    --chart-5: #ffffff;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-rule: var(--rule);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-link: var(--link);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --font-sans: var(--font-ibm-plex-mono);
+  --font-mono: var(--font-ibm-plex-mono);
+  --radius: 0;
+  --container-content: 1280px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@utility label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Static loading skeleton: diagonal rule lines on muted, no shimmer. */
+@utility hatch {
+  background: repeating-linear-gradient(45deg, var(--rule) 0 1px, var(--muted) 1px 8px);
+}

@@ -7,7 +7,7 @@
     "api:seed": "cd apps/api && uv run python -m app.seed",
     "web": "pnpm --filter web dev",
     "mobile": "pnpm --filter mobile start",
-    "gen:api": "cd apps/api && uv run python -m app.export_openapi ../../packages/api-client/openapi.json",
+    "gen:api": "(cd apps/api && uv run python -m app.export_openapi ../../packages/api-client/openapi.json) && pnpm --filter @brigade/api-client gen",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "pnpm -r --if-present lint && cd apps/api && uv run ruff check .",
     "test": "pnpm -r --if-present test && pnpm api:test",

@@ -14,7 +14,7 @@ IDs: `X-` shared · `RX-` React/Next · `FA-` FastAPI · `MB-` mobile (later). A
 ## Errors [X-ERR]
 
 - X-ERR-01 Every API error, including 422, returns `{"error": {"code", "message", "details?"}}`.
-- X-ERR-02 `code` is a closed enum; each code means one thing. TS `ErrorCode` = the generated API codes ∪ a small, fixed list of client-only codes (network, timeout, aborted) defined once in TS. Client-only codes never go in the API enum.
+- X-ERR-02 `code` is a closed enum; each code means one thing. TS `ErrorCode` = the generated API codes ∪ a small, fixed list of client-only codes (network, timeout, aborted, server_error) defined once in TS. `server_error` is an error response without the API's error format (e.g. a 5xx HTML page from a proxy). Client-only codes never go in the API enum.
 - X-ERR-03 TS maps `Record<ErrorCode, userMessage>` so a missing code fails the build.
 - X-ERR-04 UI copy comes from the code, never from the server `message`.
 

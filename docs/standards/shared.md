@@ -30,7 +30,7 @@ How each stack implements a rule is in the last two columns. "—" means the rul
 | X-API-03  | Stable operationIds                                                                        | `generate_unique_id_function` = function name (FA-ARQ-10)                      | Client method names follow                            |
 | X-API-04  | Hand-written types duplicating generated ones fail review                                  | —                                                                              | Import aliases from `@brigade/api-client`             |
 | X-ERR-01  | Every error, including 422, is `{"error": {"code", "message", "details?"}}`                | Domain exceptions + one `exception_handler`; 422 handler too (FA-ERR-01/02/04) | Client parses the envelope                            |
-| X-ERR-02  | Closed `code` enum, one meaning per code; client-only codes (network, timeout) live in TS  | `StrEnum` in the schemas → OpenAPI                                             | Generated codes ∪ client-only codes (RX-ERR-13b)      |
+| X-ERR-02  | Closed `code` enum, one meaning per code; client-only codes live in TS (see note below)    | `StrEnum` in the schemas → OpenAPI                                             | Generated codes ∪ client-only codes (RX-ERR-13b)      |
 | X-ERR-03  | Missing code mapping fails the build                                                       | —                                                                              | `Record<ErrorCode, userMessage>` (RX-ERR-01/02)       |
 | X-ERR-04  | UI copy comes from the code, never from `message`                                          | `message` is for developers                                                    | Show `userMessage` only                               |
 | X-HTTP-01 | 401 unauthenticated · 403 no permission · 404 missing or not yours · 409 duplicate · 422   | `WWW-Authenticate` on 401 (FA-ERR-03)                                          | `retry` only on ≥ 500 (RX-DAT-17)                     |
@@ -70,6 +70,10 @@ X-TEN applies from the first slice; in the MVP the token is the demo token (`doc
 ### SQLite note (X-DATE-02)
 
 SQLite has no timezone-aware datetime type: SQLAlchemy's `DateTime(timezone=True)` stores and returns naive values there. Store UTC only and re-attach `UTC` when reading (e.g. a custom type), so X-DATE-01 still holds on the wire.
+
+### Client-only error codes note (X-ERR-02)
+
+The client-only codes are `network`, `timeout`, `aborted` and `server_error`. `server_error` is an error response without the API's error format (e.g. a 5xx HTML page from a proxy).
 
 ## Open items (need an ADR)
 
