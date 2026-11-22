@@ -44,13 +44,13 @@ How each stack implements a rule is in the last two columns. "—" means the rul
 | X-CFG-01  | Typed config, fail fast at startup                                                         | pydantic-settings (FA-CFG-01, FA-CFG-03)                                       | zod schema over env                                   |
 | X-CFG-02  | Secrets: no defaults, never reach a client; `NEXT_PUBLIC_`/`EXPO_PUBLIC_` are public       | `SecretStr` (FA-CFG-02)                                                        | `server-only` (RX-SEC-01/02)                          |
 | X-CFG-03  | Business numbers centralised, unit in the name (`_MS`, `_SECONDS`)                         | `Settings` / module constants                                                  | `config.ts` (RX-ARC-07, RX-NAM-12)                    |
-| X-NAM-01  | Same domain nouns everywhere (`docs/product.md`)                                           | —                                                                              | —                                                     |
+| X-NAM-01  | Same domain nouns everywhere (`GLOSSARY.md`)                                               | —                                                                              | —                                                     |
 | X-NAM-02  | snake_case on the wire and in Python; camelCase for TS's own identifiers                   | —                                                                              | Generated snake_case fields, no mapping (open item)   |
 | X-NAM-03  | Booleans `is`/`has`/`can`                                                                  | —                                                                              | RX-NAM-18                                             |
 | X-DATE-01 | UTC ISO-8601 with offset on the wire; format only in the UI                                | —                                                                              | `Intl` / date lib in the UI                           |
 | X-DATE-02 | `datetime.now(UTC)`; timezone-aware columns                                                | FA-PY-21 (see SQLite note)                                                     | —                                                     |
 | X-DATE-03 | User-facing text never comes from the API                                                  | —                                                                              | i18n lives in the UI                                  |
-| X-SEC-01  | No secrets or tokens in logs or responses                                                  | FA-SEC-10                                                                      | —                                                     |
+| X-SEC-01  | No tokens/secrets in responses, logs or errors; only a token-issuing endpoint returns one  | FA-SEC-10                                                                      | —                                                     |
 | X-SEC-02  | Rate-limit auth endpoints                                                                  | FA-SEC-11                                                                      | —                                                     |
 | X-SEC-03  | JWT: `type` claim, short-lived, pinned algorithms                                          | FA-SEC-04                                                                      | —                                                     |
 | X-SEC-04  | Tokens in httpOnly cookies (web) / SecureStore (mobile), never localStorage / AsyncStorage | —                                                                              | `expo-secure-store` on mobile                         |
@@ -65,7 +65,7 @@ How each stack implements a rule is in the last two columns. "—" means the rul
 | X-TST-04  | Arrange / Act / Assert, blank-line separated and commented; one Act; skip empty blocks     | `# Arrange` / `# Act` / `# Assert`; `pytest.raises` = Act + Assert             | `// …` markers; `toThrow()`/`rejects` = Act + Assert  |
 | X-DOD-01  | Definition of done in `AGENTS.md`                                                          | —                                                                              | —                                                     |
 
-Rules about auth (X-TEN, X-SEC-02…04) apply once auth exists; auth is out of the MVP scope (`docs/product.md`).
+X-TEN applies from the first slice; in the MVP the token is the demo token (`docs/product.md` → Tenancy). Rules about real login (X-SEC-02…04) apply once it exists; real login is out of the MVP scope.
 
 ### SQLite note (X-DATE-02)
 
@@ -81,7 +81,7 @@ Left out on purpose; add only when a slice needs them.
 
 | Item                                              | Why not now                                                    |
 | ------------------------------------------------- | -------------------------------------------------------------- |
-| Refresh-token rotation                            | No auth in the MVP                                             |
+| Refresh-token rotation                            | No real login in MVP                                           |
 | Sentry / OpenTelemetry / log shipping             | Local demo project; structured logs + `request_id` are enough  |
 | Expand/contract migrations                        | Single SQLite file, no zero-downtime deploys                   |
 | Coverage thresholds                               | Behaviour tests per slice are required instead                 |

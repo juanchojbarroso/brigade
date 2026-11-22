@@ -1,6 +1,8 @@
 # Brigade — rules for agents
 
 Demand-driven staff scheduling for restaurants. Learning/demo project: FastAPI + Next.js + Expo. Product context: `docs/product.md`.
+Vocabulary: `GLOSSARY.md`. Use its terms in code, UI and docs (e.g. `Station`, not "role", for kitchen/floor; `StaffMember` is separate from `User`).
+Design system: `DESIGN.md` (tokens, components, brutalist pass). Any UI work follows it.
 
 **The repo starts empty on purpose.** Code is added in small vertical slices (API → client → UI), one slice per branch/PR, so a human can understand and review every step. Do not scaffold or build beyond the slice you were asked for.
 
@@ -9,7 +11,7 @@ Demand-driven staff scheduling for restaurants. Learning/demo project: FastAPI +
 | Path                  | What                                                        | Rules                                      |
 | --------------------- | ----------------------------------------------------------- | ------------------------------------------ |
 | `apps/api`            | FastAPI (Python 3.12, uv). Source of truth for the contract | `.claude/rules/api.md`                     |
-| `apps/web`            | Next.js 16 owner dashboard                                  | `.claude/rules/typescript.md`, `web.md`    |
+| `apps/web`            | Next.js 16 manager dashboard                                | `.claude/rules/typescript.md`, `web.md`    |
 | `apps/mobile`         | Expo worker app (must run in Expo Go)                       | `.claude/rules/typescript.md`, `mobile.md` |
 | `packages/api-client` | TS client generated from OpenAPI, shared by web and mobile  | `.claude/rules/typescript.md`              |
 

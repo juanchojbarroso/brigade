@@ -26,7 +26,7 @@ IDs: `X-` shared · `RX-` React/Next · `FA-` FastAPI · `MB-` mobile (later). A
 
 ## Tenant and ownership isolation [X-TEN]
 
-X-TEN and X-SEC-02…04 apply once auth exists (not in the MVP).
+X-TEN applies from the first slice: the token is the demo token in the MVP (`docs/product.md` → Tenancy). X-SEC-02…04 apply once real login exists (not in the MVP).
 
 - X-TEN-01 Tenant and owner come from the auth token, never from body, path or query.
 - X-TEN-02 Every by-id query is scoped to the caller's tenant; another tenant's resource is a 404.
@@ -45,7 +45,7 @@ X-TEN and X-SEC-02…04 apply once auth exists (not in the MVP).
 
 ## Naming [X-NAM]
 
-- X-NAM-01 Same domain nouns in every app (from `docs/product.md`); no synonyms across layers.
+- X-NAM-01 Same domain nouns in every app (from `GLOSSARY.md`); no synonyms across layers.
 - X-NAM-02 snake_case on the wire and in Python; camelCase for TS's own identifiers. Until the ADR, TS uses the generated snake_case field names; no mapping layer.
 - X-NAM-03 Booleans start with `is`/`has`/`can`.
 
@@ -57,7 +57,7 @@ X-TEN and X-SEC-02…04 apply once auth exists (not in the MVP).
 
 ## Security [X-SEC]
 
-- X-SEC-01 No secrets or tokens in logs or responses.
+- X-SEC-01 Never leak tokens or secrets in responses, logs or errors. Only an endpoint whose purpose is to issue a token (the demo login `GET /demo/users` now, real login later) may return one, in its response body; it is still never logged.
 - X-SEC-02 Auth endpoints are rate-limited.
 - X-SEC-03 JWTs carry a `type` claim, are short-lived and are verified with a pinned algorithm list.
 - X-SEC-04 Tokens live in httpOnly cookies (web) and SecureStore (mobile); never localStorage or AsyncStorage.

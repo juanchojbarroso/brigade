@@ -3,7 +3,7 @@ paths:
   - "apps/web/**"
 ---
 
-# Web rules (Next.js 16, owner dashboard)
+# Web rules (Next.js 16, manager dashboard)
 
 Shared rules apply first; this file only adds stack-specific rules.
 
@@ -21,6 +21,7 @@ Next 16 has breaking changes vs. training data. After scaffolding, read the `app
 
 ## Styling (adapted: Tailwind + shadcn/ui instead of CSS Modules)
 
+- Visual decisions come from `DESIGN.md`. Add components with the official shadcn MCP or CLI, then apply its brutalist pass in the same commit.
 - No literal colours, spacing or radii in components. Use shadcn semantic tokens (`bg-background`, `text-muted-foreground`, `bg-primary`…) defined as CSS variables in `globals.css` [RX-CSS-01…03].
 - Dark mode only redefines the tokens [RX-CSS-02]. Heatmap/chart colours are tokens too (`--chart-1…5`).
 - Respect `prefers-reduced-motion` [RX-CSS-09]. Never remove focus outlines without a replacement [RX-CSS-10].

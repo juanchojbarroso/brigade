@@ -19,16 +19,21 @@ Source: Python + FastAPI code standard. Full checklist: `docs/standards/fastapi-
 - Endpoint functions are named as the operation (`get_schedule`, `generate_schedule`); implements X-API-03 via `generate_unique_id_function` returning that name.
 - Validate all public input with Pydantic (`Field(ge=…, le=…)`, enums), even if the UI already does [FA-DB-02].
 
+## Tenant isolation (hard requirement) [X-TEN]
+
+- Implements X-TEN-01: the tenant is the caller's restaurant, resolved by the shared `current_user` dependency (demo token in the MVP) [FA-DB-11]. Never accept `restaurant_id` from the path, query or body; request schemas use `extra="forbid"`.
+- Every DB query on tenant data filters by `current_user.restaurant_id`, and aggregates filter before aggregating.
+- Implements X-TEN-02 via a `get_owned_x` dependency: load by id scoped to `current_user.restaurant_id`, raise not-found otherwise [FA-ARQ-07, FA-SEC-06]. No unscoped `session.get(Model, id)` in routes.
+- Another tenant's resource → 404 (not 403, so ids don't leak). Wrong role → 403.
+- Implements X-TEN-03: every endpoint with tenant data ships with a cross-tenant test. The route-coverage test (every non-allowlisted route depends on `current_user`) must stay green; adding to the public allowlist needs a reason in the PR.
+- `/demo/users` and demo-token resolution only work with `DEMO_MODE=true` (default off, fail closed: 404 / 401). Never enable it by default in code or config committed for non-demo environments.
+- Full checklist: `docs/product.md` → "Tenant isolation checklist".
+
 ## Errors
 
 - Implements X-ERR-01 via domain exceptions raised in services and one `exception_handler` that renders the envelope; override the 422 handler too [FA-ERR-01, FA-ERR-02, FA-ERR-04].
 - No stack traces or internal details in responses [FA-ERR-05].
 - Implements X-SEC-05: unknown or missing data → the most restrictive default (unavailable, not available).
-
-## Ownership (once auth exists)
-
-- Implements X-TEN-01 via fields like `owner_id` set from the token, never from the body [FA-DB-11].
-- Implements X-TEN-02 via a `get_owned_x` dependency: load by id scoped to the token's tenant/owner, raise not-found otherwise [FA-ARQ-07, FA-SEC-06]. No unscoped `session.get(Model, id)` in routes.
 
 ## Code
 
