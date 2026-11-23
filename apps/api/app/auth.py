@@ -4,7 +4,7 @@ from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import Session, select
 
-from app.config import Settings, get_settings
+from app.config import Settings, app_settings
 from app.db import get_session
 from app.errors import Forbidden, NotAuthenticated
 from app.models import Role, User
@@ -15,7 +15,7 @@ bearer = HTTPBearer(auto_error=False)
 
 def current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
-    settings: Annotated[Settings, Depends(get_settings)],
+    settings: Annotated[Settings, Depends(app_settings)],
     session: Annotated[Session, Depends(get_session)],
 ) -> User:
     """The caller, from a demo bearer token. Every non-public route depends on it (tests/test_route_coverage.py).
@@ -34,7 +34,7 @@ CurrentUser = Annotated[User, Depends(current_user)]
 
 
 def current_manager(user: CurrentUser) -> User:
-    """The caller, who must be a manager. Wrong role → 403 (X-HTTP-01)."""
+    """The caller, who must be a manager (403 otherwise). Manager-only routes depend on this, not `current_user`."""
     if user.role != Role.manager:
         raise Forbidden()
     return user

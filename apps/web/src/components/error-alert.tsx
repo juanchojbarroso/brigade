@@ -3,7 +3,8 @@ import type { JSX } from "react";
 
 import { type ErrorCode, USER_MESSAGES } from "@/lib/errors";
 
-export function ErrorAlert({ code }: { code: ErrorCode }): JSX.Element {
+// `retryHref`: the page to reload, so Retry re-runs the request that failed.
+export function ErrorAlert({ code, retryHref = "/" }: { code: ErrorCode; retryHref?: string }): JSX.Element {
   return (
     <div
       role="alert"
@@ -13,8 +14,7 @@ export function ErrorAlert({ code }: { code: ErrorCode }): JSX.Element {
       <p>
         {USER_MESSAGES[code]}{" "}
         {/* Full reload, so the server re-runs the check instead of reusing a cached payload. */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full reload is the point */}
-        <a href="/" className="text-link underline">
+        <a href={retryHref} className="text-link underline">
           Retry
         </a>
       </p>

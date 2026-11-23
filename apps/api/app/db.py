@@ -1,9 +1,17 @@
+import sqlite3
 from collections.abc import Iterator
+from typing import Any
 
-from sqlalchemy import Engine
+from fastapi import Request
+from sqlalchemy import Engine, event
 from sqlmodel import Session, create_engine
 
-from app.config import get_settings
+
+@event.listens_for(Engine, "connect")
+def _enable_sqlite_foreign_keys(dbapi_connection: Any, _record: Any) -> None:
+    # SQLite ignores foreign keys unless asked, per connection; tenant links (User → StaffMember) rely on them.
+    if isinstance(dbapi_connection, sqlite3.Connection):
+        dbapi_connection.execute("PRAGMA foreign_keys = ON")
 
 
 def make_engine(url: str) -> Engine:
@@ -11,10 +19,7 @@ def make_engine(url: str) -> Engine:
     return create_engine(url, connect_args={"check_same_thread": False} if url.startswith("sqlite") else {})
 
 
-engine = make_engine(get_settings().database_url)
-
-
-def get_session() -> Iterator[Session]:
-    """FastAPI dependency: one session per request."""
-    with Session(engine) as session:
+def get_session(request: Request) -> Iterator[Session]:
+    """FastAPI dependency: one session per request, on the engine `create_app` built from its settings."""
+    with Session(request.app.state.engine) as session:
         yield session

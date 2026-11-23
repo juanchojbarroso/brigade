@@ -1,0 +1,20 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { AppHeader } from "./app-header";
+
+vi.mock("@/components/demo-user-switcher", () => ({
+  DemoUserSwitcher: () => null,
+  DemoUserSwitcherSkeleton: () => null,
+}));
+
+describe("AppHeader", () => {
+  it("marks only the current page in the navigation, so the active item is not shown by colour alone", () => {
+    // Act
+    render(<AppHeader current="team" />);
+
+    // Assert
+    expect(screen.getByRole("link", { name: "Team" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Home" }).hasAttribute("aria-current")).toBe(false);
+  });
+});

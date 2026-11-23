@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from fastapi import Request
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,3 +19,8 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def app_settings(request: Request) -> Settings:
+    """FastAPI dependency: the settings `create_app` was built with (not the env's), so a test app is self-contained."""
+    return request.app.state.settings

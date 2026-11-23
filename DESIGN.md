@@ -152,6 +152,8 @@ IBM Plex Mono everywhere (400, 500, 600, 700). It has tabular figures, so number
 | Label | 0.875rem   | 500    | Uppercase, `letter-spacing: 0.04em`. Form labels, table headers, tabs |
 | Small | 0.875rem   | 400    | Metadata, helper text                                                 |
 
+A group title inside a section (e.g. a Station under "Staff members") is an `<h3>` styled as Label + bold, not as H3. Section titles already use the H3 size, so a real H3 would read at the same level as its parent.
+
 On mobile, use the same scale in points (1rem = 16pt) and respect the OS font scale.
 
 ## Layout and spacing

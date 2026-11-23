@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from enum import StrEnum
 
-from sqlalchemy import Column, DateTime, Dialect, TypeDecorator
+from sqlalchemy import CheckConstraint, Column, DateTime, Dialect, ForeignKeyConstraint, TypeDecorator, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 from app.domain.demand import VisitorEventKind
@@ -33,6 +33,11 @@ class Role(StrEnum):
     worker = "worker"
 
 
+class Station(StrEnum):
+    kitchen = "kitchen"
+    floor = "floor"
+
+
 class Restaurant(SQLModel, table=True):
     """The tenant."""
 
@@ -40,16 +45,50 @@ class Restaurant(SQLModel, table=True):
     name: str
 
 
-class User(SQLModel, table=True):
-    """Someone who can sign in: one role, one restaurant.
+class StaffMember(SQLModel, table=True):
+    """A person the schedule can place in slots. Separate from `User`: may exist before they have one."""
 
-    shortcut: no `staff_member_id` yet; it arrives with the StaffMember table in #8.
-    """
+    # Target of User's composite foreign key, so a user can only link to a staff member of their own restaurant.
+    __table_args__ = (
+        UniqueConstraint("id", "restaurant_id"),
+        CheckConstraint("weekly_limit >= 0", name="weekly_limit_not_negative"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    restaurant_id: int = Field(foreign_key="restaurant.id", index=True)
+    name: str
+    station: Station
+    weekly_limit: int  # most shifts per week
+
+
+class Shift(SQLModel, table=True):
+    """A named time block the restaurant runs, e.g. lunch 11–16. Hours are local, 0–24."""
+
+    __table_args__ = (
+        CheckConstraint("0 <= start_hour AND start_hour < end_hour AND end_hour <= 24", name="shift_hours"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    restaurant_id: int = Field(foreign_key="restaurant.id", index=True)
+    name: str
+    start_hour: int
+    end_hour: int
+
+
+class User(SQLModel, table=True):
+    """Someone who can sign in: one role, one restaurant. A worker is exactly one staff member; a manager is none."""
+
+    __table_args__ = (
+        # Composite: the linked staff member must belong to the user's restaurant (cross-tenant link impossible).
+        ForeignKeyConstraint(["staff_member_id", "restaurant_id"], ["staffmember.id", "staffmember.restaurant_id"]),
+        CheckConstraint("(role = 'worker') = (staff_member_id IS NOT NULL)", name="worker_has_staff_member"),
+    )
 
     id: int | None = Field(default=None, primary_key=True)
     name: str
     role: Role
     restaurant_id: int = Field(foreign_key="restaurant.id", index=True)
+    staff_member_id: int | None = Field(default=None, unique=True)
     # Stands in for real login in the MVP; only accepted with DEMO_MODE on. Never logged [X-SEC-01].
     demo_token: str = Field(unique=True, index=True)
 

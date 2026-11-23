@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.auth import CurrentUser
-from app.config import Settings, get_settings
+from app.config import Settings, app_settings
 from app.db import get_session
 from app.errors import ErrorResponse, NotFound
 from app.models import Restaurant, Role, User
@@ -38,7 +38,7 @@ def get_me(user: CurrentUser, session: Annotated[Session, Depends(get_session)])
 
 @router.get("/demo/users", responses={404: {"model": ErrorResponse, "description": "DEMO_MODE is off"}})
 def list_demo_users(
-    settings: Annotated[Settings, Depends(get_settings)], session: Annotated[Session, Depends(get_session)]
+    settings: Annotated[Settings, Depends(app_settings)], session: Annotated[Session, Depends(get_session)]
 ) -> DemoUsersPublic:
     """Public demo switcher: the one token-issuing endpoint X-SEC-01 allows. Lists every seeded user."""
     if not settings.demo_mode:

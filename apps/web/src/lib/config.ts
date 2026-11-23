@@ -7,5 +7,5 @@ const env = z
 
 export const API_URL = env.NEXT_PUBLIC_API_URL;
 // Render's free API sleeps when idle and takes 30–60 s (sometimes more) to wake; wait past that before a timeout.
-// Keep below `maxDuration` in src/app/page.tsx, or Vercel kills the render first.
+// Keep below `maxDuration` in each page (src/app/**/page.tsx), or Vercel kills the render first.
 export const API_TIMEOUT_MS = 90_000;

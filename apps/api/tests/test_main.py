@@ -1,3 +1,6 @@
+import sqlite3
+from pathlib import Path
+
 import pytest
 from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
@@ -53,3 +56,20 @@ def test_cors_preflight_from_an_origin_not_in_the_env_setting_gets_no_allow_orig
 
     # Assert
     assert "access-control-allow-origin" not in response.headers
+
+
+def test_an_app_built_with_its_own_database_url_seeds_into_it_and_serves_requests_from_it(tmp_path: Path) -> None:
+    # Arrange
+    database = tmp_path / "own.db"
+    settings = Settings(demo_mode=True, database_url=f"sqlite:///{database}", _env_file=None)
+
+    # Act
+    with TestClient(create_app(settings)) as client:  # entering runs the startup seed into `own.db`
+        token = client.get("/demo/users").json()["data"][0]["demo_token"]
+        response = client.get("/me", headers={"Authorization": f"Bearer {token}"})
+
+    # Assert
+    assert response.status_code == 200
+    with sqlite3.connect(database) as own_db:  # the token must come from own.db, not any other database
+        rows = own_db.execute("SELECT name FROM user WHERE demo_token = ?", (token,)).fetchall()
+    assert rows == [(response.json()["name"],)]

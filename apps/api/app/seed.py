@@ -17,7 +17,7 @@ from app.domain.demand import (
     Weekday,
     demand_window_start,
 )
-from app.models import Restaurant, Role, User, VisitorEvent
+from app.models import Restaurant, Role, Shift, StaffMember, Station, User, VisitorEvent
 
 DEMO_TOKEN_BYTES = 24
 
@@ -26,6 +26,30 @@ SEED = [
     ("Mercado Lunch Bar", "Ana Ruiz", ["Luis Gómez", "Marta Vidal", "Pablo Sanz"]),
     ("Noche Bistro", "Carmen Ortega", ["Diego Romero", "Elena Navarro", "Hugo Molina"]),
 ]
+
+# Staff members per restaurant: (name, station, weekly limit). Each worker above is linked to the one with their name;
+# the rest have no user yet. Managers are not staff members.
+TEAMS: dict[str, list[tuple[str, Station, int]]] = {
+    "Mercado Lunch Bar": [
+        ("Luis Gómez", Station.kitchen, 5),
+        ("Marta Vidal", Station.floor, 4),
+        ("Pablo Sanz", Station.floor, 5),
+        ("Sofía Castro", Station.kitchen, 3),
+        ("Raúl Iglesias", Station.kitchen, 5),
+        ("Lucía Serrano", Station.floor, 2),
+    ],
+    "Noche Bistro": [
+        ("Diego Romero", Station.kitchen, 5),
+        ("Elena Navarro", Station.floor, 5),
+        ("Hugo Molina", Station.kitchen, 4),
+        ("Irene Prieto", Station.floor, 3),
+        ("Javier Cano", Station.floor, 5),
+        ("Nuria Vega", Station.kitchen, 2),
+    ],
+}
+
+# (name, start hour, end hour): the same two shifts for every restaurant.
+SHIFTS = [("lunch", 11, 16), ("dinner", 17, 23)]
 
 # Simulated visitor events fill the demand window; a fixed random seed so every demo shows the same heatmap.
 VISITOR_EVENT_RANDOM_SEED = 9
@@ -143,15 +167,26 @@ def seed(engine: Engine, now: datetime | None = None) -> None:
             restaurant = Restaurant(name=restaurant_name)
             session.add(restaurant)
             session.flush()  # assigns restaurant.id
-            people = [(manager, Role.manager)] + [(worker, Role.worker) for worker in workers]
+            session.add_all(
+                Shift(name=name, start_hour=start, end_hour=end, restaurant_id=restaurant.id)
+                for name, start, end in SHIFTS
+            )
+            staff = {
+                name: StaffMember(name=name, station=station, weekly_limit=limit, restaurant_id=restaurant.id)
+                for name, station, limit in TEAMS[restaurant_name]
+            }
+            session.add_all(staff.values())
+            session.flush()  # assigns staff member ids
+            people = [(manager, Role.manager, None)] + [(w, Role.worker, staff[w].id) for w in workers]
             session.add_all(
                 User(
                     name=name,
                     role=role,
                     restaurant_id=restaurant.id,
+                    staff_member_id=staff_member_id,
                     demo_token=secrets.token_urlsafe(DEMO_TOKEN_BYTES),
                 )
-                for name, role in people
+                for name, role, staff_member_id in people
             )
             events = simulate_visitor_events(DEMAND_PATTERNS[restaurant_name], now, rng)
             # Bulk insert: thousands of rows, and the test suite seeds a fresh database per test.
@@ -163,6 +198,7 @@ def seed(engine: Engine, now: datetime | None = None) -> None:
 
 
 if __name__ == "__main__":
-    from app.db import engine
+    from app.config import get_settings
+    from app.db import make_engine
 
-    seed(engine)
+    seed(make_engine(get_settings().database_url))
