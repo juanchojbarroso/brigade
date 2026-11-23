@@ -33,7 +33,7 @@ Each folder has a README with its planned stack. Rules in `.claude/rules/` load 
 
 ## Definition of done (every slice)
 
-- Tests for the new behaviour; `pnpm check` passes for the apps that exist.
+- Tests for the new behaviour; `pnpm check` (format, typecheck, lint, tests and the web production build) passes for the apps that exist.
 - Matches the rules in `.claude/rules/` and the checklists in `docs/standards/` (Spanish; IDs `X-` shared, `RX-` React, `FA-` FastAPI, e.g. RX-ARC-02).
 - Re-check against the source code standards when touching standards.
 - The PR description says what the slice does, how to try it and which decisions were taken.

@@ -1,11 +1,12 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import Session, select
 
 from app.config import Settings, get_settings
 from app.db import get_session
+from app.errors import NotAuthenticated
 from app.models import User
 
 # auto_error=False: we answer 401 ourselves (HTTPBearer alone would say 403 for a missing header).
@@ -25,11 +26,7 @@ def current_user(
     if settings.demo_mode and credentials is not None:
         user = session.exec(select(User).where(User.demo_token == credentials.credentials)).first()
     if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise NotAuthenticated()
     return user
 
 

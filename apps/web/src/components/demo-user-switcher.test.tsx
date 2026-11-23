@@ -81,7 +81,10 @@ describe("DemoUserSwitcher", () => {
 
   it("renders nothing when the API has DEMO_MODE off, so a non-demo deploy shows no switcher", async () => {
     // Arrange
-    mockGet.mockResolvedValue({ error: {}, response: new Response(null, { status: 404 }) });
+    mockGet.mockResolvedValue({
+      error: { error: { code: "not_found", message: "Not found" } },
+      response: new Response(null, { status: 404 }),
+    });
 
     // Act
     const element = await DemoUserSwitcher();

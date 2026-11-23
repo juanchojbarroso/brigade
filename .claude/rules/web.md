@@ -12,7 +12,8 @@ Next 16 has breaking changes vs. training data. After scaffolding, read the `app
 ## Structure [RX-ARC-06, 01 Architecture]
 
 - `src/app/` only routes and composes. Logic lives in `src/components/`, `src/hooks/`, `src/lib/`.
-- `src/lib/api/client.ts` (Brigade client instance + error mapping), `src/lib/api/queries.ts` (query factory), `src/lib/errors.ts`, `src/lib/config.ts`.
+- `src/lib/api/client.ts` (Brigade client instance only; it imports `next/headers`, so it stays server-only), `src/lib/api/queries.ts` (query factory), `src/lib/config.ts`.
+- `src/lib/errors.ts` owns error mapping: `ErrorCode`, `USER_MESSAGES`, `AppError`, `parseApiError` and `toAppError`. It is pure (no `next/*` imports), so it is testable and usable from Client Components. Each `src/lib/api/*` function calls `apiClient`, turns a non-`data` answer into an `AppError` with `parseApiError(error, response)`, and wraps the call in `try/catch` with `toAppError`. Do not move this mapping into `client.ts`.
 - Imports use `@/`, except siblings (`./`) [RX-CFG-03].
 - Server Components call the API client directly. Client Components use TanStack Query.
 - `"use client"` only on leaves with state, events or browser APIs [RX-RC-01]. `useSearchParams` inside `<Suspense>` [RX-RC-02].

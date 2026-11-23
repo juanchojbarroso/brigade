@@ -79,6 +79,34 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** ErrorBody */
+        ErrorBody: {
+            code: components["schemas"]["ErrorCode"];
+            /** Message */
+            message: string;
+            /** Details */
+            details?: components["schemas"]["ErrorDetail"][] | null;
+        };
+        /**
+         * ErrorCode
+         * @description Closed list; each code means one thing. Adding one is a contract change (clients must map it).
+         * @enum {string}
+         */
+        ErrorCode: "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "validation_error" | "bad_request" | "internal_error";
+        /**
+         * ErrorDetail
+         * @description One invalid input. `field` is its location (`body.name`, `query.limit`); the input value is never echoed.
+         */
+        ErrorDetail: {
+            /** Field */
+            field: string;
+            /** Message */
+            message: string;
+        };
+        /** ErrorResponse */
+        ErrorResponse: {
+            error: components["schemas"]["ErrorBody"];
+        };
         /** HealthStatus */
         HealthStatus: {
             /**
@@ -130,6 +158,15 @@ export interface operations {
                     "application/json": components["schemas"]["HealthStatus"];
                 };
             };
+            /** @description Error: the envelope, with a code from `ErrorCode` */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     get_me: {
@@ -148,6 +185,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserPublic"];
+                };
+            };
+            /** @description Error: the envelope, with a code from `ErrorCode` */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -175,7 +221,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error: the envelope, with a code from `ErrorCode` */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };

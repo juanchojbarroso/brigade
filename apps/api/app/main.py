@@ -7,6 +7,7 @@ from fastapi.routing import APIRoute
 
 from app.config import Settings, get_settings
 from app.db import make_engine
+from app.errors import DEFAULT_ERROR_RESPONSES, install_error_handlers
 from app.routes import health, users
 from app.seed import seed
 
@@ -29,13 +30,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             seed_engine.dispose()
         yield
 
-    app = FastAPI(title="Brigade API", generate_unique_id_function=operation_id, lifespan=lifespan)
+    app = FastAPI(
+        title="Brigade API",
+        generate_unique_id_function=operation_id,
+        lifespan=lifespan,
+        responses=DEFAULT_ERROR_RESPONSES,
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    install_error_handlers(app)
     app.include_router(health.router)
     app.include_router(users.router)
     return app

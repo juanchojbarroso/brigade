@@ -73,7 +73,7 @@ SQLite has no timezone-aware datetime type: SQLAlchemy's `DateTime(timezone=True
 
 ### Client-only error codes note (X-ERR-02)
 
-The client-only codes are `network`, `timeout`, `aborted` and `server_error`. `server_error` is an error response without the API's error format (e.g. a 5xx HTML page from a proxy).
+The client-only codes are `network`, `timeout`, `aborted` and `server_error`. `server_error` is an error response the client cannot read as the API's error format: no envelope (e.g. a 5xx HTML page from a proxy), or a `code` the client build does not know yet.
 
 ## Open items (need an ADR)
 

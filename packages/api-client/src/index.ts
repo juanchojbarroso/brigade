@@ -10,6 +10,10 @@ export type HealthStatus = components["schemas"]["HealthStatus"];
 export type Role = components["schemas"]["Role"];
 export type UserPublic = components["schemas"]["UserPublic"];
 export type DemoUserPublic = components["schemas"]["DemoUserPublic"];
+/** Every API error body: `{ error: { code, message, details? } }`. */
+export type ErrorResponse = components["schemas"]["ErrorResponse"];
+/** The API's closed list of error codes. Clients map each one to their own user message. */
+export type ApiErrorCode = components["schemas"]["ErrorCode"];
 
 /** Reads the caller's token for each request (a cookie on web, SecureStore on mobile); none → no header. */
 export type GetToken = () => string | undefined | Promise<string | undefined>;
