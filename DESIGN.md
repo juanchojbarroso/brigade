@@ -249,7 +249,7 @@ On mobile the selector is a square segmented control with the three options, eac
 
 ### Demand heatmap
 
-Weekday × hour grid using the `chart-1…5` greyscale ramp (white → off-black in light; reversed in dark). Text switches to `background` colour on steps 4–5 in light and 3–5 in dark (dark step 3: `#111111` on `#A6A6A6` is 7.76:1; `#FFFFFF` would be 2.43:1). **Every cell shows its number.** A legend shows the five steps with their ranges. No blue ramp, so it never competes with links and focus.
+Weekday × hour grid using the `chart-1…5` greyscale ramp (white → off-black in light; reversed in dark). Text switches to `background` colour on steps 4–5 in light and 3–5 in dark (dark step 3: `#111111` on `#A6A6A6` is 7.76:1; `#FFFFFF` would be 2.43:1). **Every cell shows its number.** A legend shows the steps with their ranges: up to five; a step no whole number falls in is left out (when peak demand is under 5). No blue ramp, so it never competes with links and focus.
 
 ### Schedule (web, manager)
 

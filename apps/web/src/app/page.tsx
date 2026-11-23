@@ -2,6 +2,7 @@ import { Suspense } from "react";
 
 import { ApiHealth, ApiHealthSkeleton } from "@/components/api-health";
 import { CurrentUser, CurrentUserSkeleton } from "@/components/current-user";
+import { DemandHeatmap, DemandHeatmapSkeleton } from "@/components/demand-heatmap";
 import { DemoUserSwitcher, DemoUserSwitcherSkeleton } from "@/components/demo-user-switcher";
 
 // Seconds Vercel lets this render run: above API_TIMEOUT_MS so a cold API ends in our message, not a 504.
@@ -28,6 +29,14 @@ export default function HomePage() {
           </h2>
           <Suspense fallback={<CurrentUserSkeleton />}>
             <CurrentUser />
+          </Suspense>
+        </section>
+        <section aria-labelledby="demand-title" className="border-border mt-6 border-2 p-4">
+          <h2 id="demand-title" className="mb-2 text-lg font-bold uppercase">
+            Demand
+          </h2>
+          <Suspense fallback={<DemandHeatmapSkeleton />}>
+            <DemandHeatmap />
           </Suspense>
         </section>
         <section aria-labelledby="api-health-title" className="border-border mt-6 border-2 p-4">

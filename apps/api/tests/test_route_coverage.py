@@ -1,5 +1,6 @@
 """Tenant-isolation guard: every route outside the public allowlist must depend on `current_user`."""
 
+import pytest
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute, iter_route_contexts
@@ -135,7 +136,8 @@ def test_public_allowlist_only_names_routes_the_app_has_so_it_cannot_hide_a_futu
     assert existing >= PUBLIC_ROUTES
 
 
-def test_me_is_guarded_by_current_user_not_by_the_allowlist() -> None:
+@pytest.mark.parametrize("path", ["/me", "/demand"])
+def test_tenant_routes_are_guarded_by_current_user_not_by_the_allowlist(path: str) -> None:
     # Arrange
     app = create_app()
 
@@ -148,7 +150,7 @@ def test_me_is_guarded_by_current_user_not_by_the_allowlist() -> None:
     }
 
     # Assert
-    assert ("GET", "/me") in guarded
+    assert ("GET", path) in guarded
 
 
 def test_guard_flags_a_non_public_method_on_a_public_path() -> None:

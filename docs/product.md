@@ -42,7 +42,7 @@ With `DEMO_MODE` on, anyone who can reach the API can pick any seeded user, so t
 - **Slot** = one shift on one weekday. **Assignment** = staff member + slot + station.
 - Each **staff member** has exactly one station and a **weekly limit** (a maximum only; no minimum).
 - **Availability** per slot: preferred / available / unavailable. It repeats every week until changed.
-- Flow: **visitor event** → **demand** (weighted, weekday × hour) → **staffing need** (per slot and station) → **schedule** → **shortfall** (need not covered).
+- Flow: **visitor event** → **demand** (weighted, weekday × hour, per week: the average of the last 4 weeks) → **staffing need** (per slot and station) → **schedule** → **shortfall** (need not covered).
 - **Schedule**: one per restaurant per week. Generating again replaces it; there is no draft/publish.
 - The solver runs per restaurant and knows nothing about tenancy. The solver decides the schedule; an LLM, if added, only translates and explains.
 

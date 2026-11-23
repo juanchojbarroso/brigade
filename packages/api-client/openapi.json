@@ -113,10 +113,194 @@
           }
         }
       }
+    },
+    "/demand": {
+      "get": {
+        "tags": [
+          "demand"
+        ],
+        "summary": "Get Demand",
+        "description": "Demand per week of the caller's restaurant by weekday and hour, over the last 4 weeks. Manager only.",
+        "operationId": "get_demand",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandPublic"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error: the envelope, with a code from `ErrorCode`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid token (`unauthenticated`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller is not a manager (`forbidden`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "DemandCellPublic": {
+        "properties": {
+          "hour": {
+            "type": "integer",
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Hour"
+          },
+          "demand": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Demand",
+            "description": "Demand per week in this weekday and hour: the weighted visitor events of the last 4 weeks divided by 4, rounded half up to a whole number."
+          },
+          "level": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "title": "Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hour",
+          "demand",
+          "level"
+        ],
+        "title": "DemandCellPublic"
+      },
+      "DemandLevelPublic": {
+        "properties": {
+          "level": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "title": "Level"
+          },
+          "min_demand": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Min Demand"
+          },
+          "max_demand": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Max Demand"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "min_demand",
+          "max_demand"
+        ],
+        "title": "DemandLevelPublic",
+        "description": "One legend entry: the demand values a level covers, both ends included."
+      },
+      "DemandPublic": {
+        "properties": {
+          "hours": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Hours"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/DemandRowPublic"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/DemandLevelPublic"
+            },
+            "type": "array",
+            "title": "Levels"
+          },
+          "visitor_event_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Visitor Event Count",
+            "description": "Visitor events in the demand window (the last 4 weeks)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "hours",
+          "rows",
+          "levels",
+          "visitor_event_count"
+        ],
+        "title": "DemandPublic",
+        "description": "The caller's restaurant's demand per week: a row per weekday (Monday first), a cell per hour, zeros included."
+      },
+      "DemandRowPublic": {
+        "properties": {
+          "weekday": {
+            "$ref": "#/components/schemas/Weekday"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/DemandCellPublic"
+            },
+            "type": "array",
+            "title": "Cells"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "cells"
+        ],
+        "title": "DemandRowPublic"
+      },
       "DemoUserPublic": {
         "properties": {
           "name": {
@@ -285,6 +469,20 @@
         ],
         "title": "UserPublic",
         "description": "Who the caller is. No ids or token: the UI only shows it."
+      },
+      "Weekday": {
+        "type": "string",
+        "enum": [
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday",
+          "sunday"
+        ],
+        "title": "Weekday",
+        "description": "In week order, Monday first (`datetime.weekday()` order)."
       }
     },
     "securitySchemes": {

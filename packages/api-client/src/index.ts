@@ -10,6 +10,11 @@ export type HealthStatus = components["schemas"]["HealthStatus"];
 export type Role = components["schemas"]["Role"];
 export type UserPublic = components["schemas"]["UserPublic"];
 export type DemoUserPublic = components["schemas"]["DemoUserPublic"];
+export type Weekday = components["schemas"]["Weekday"];
+export type DemandPublic = components["schemas"]["DemandPublic"];
+export type DemandRowPublic = components["schemas"]["DemandRowPublic"];
+export type DemandCellPublic = components["schemas"]["DemandCellPublic"];
+export type DemandLevelPublic = components["schemas"]["DemandLevelPublic"];
 /** Every API error body: `{ error: { code, message, details? } }`. */
 export type ErrorResponse = components["schemas"]["ErrorResponse"];
 /** The API's closed list of error codes. Clients map each one to their own user message. */

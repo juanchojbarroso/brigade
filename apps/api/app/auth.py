@@ -6,8 +6,8 @@ from sqlmodel import Session, select
 
 from app.config import Settings, get_settings
 from app.db import get_session
-from app.errors import NotAuthenticated
-from app.models import User
+from app.errors import Forbidden, NotAuthenticated
+from app.models import Role, User
 
 # auto_error=False: we answer 401 ourselves (HTTPBearer alone would say 403 for a missing header).
 bearer = HTTPBearer(auto_error=False)
@@ -31,3 +31,13 @@ def current_user(
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def current_manager(user: CurrentUser) -> User:
+    """The caller, who must be a manager. Wrong role → 403 (X-HTTP-01)."""
+    if user.role != Role.manager:
+        raise Forbidden()
+    return user
+
+
+CurrentManager = Annotated[User, Depends(current_manager)]

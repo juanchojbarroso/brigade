@@ -62,7 +62,7 @@ One signal from the restaurant's website: a visit, a menu view or a reservation 
 _Avoid_: Hit, analytics event
 
 **Demand**:
-The weighted sum of visitor events per weekday and hour.
+The weighted sum of visitor events per weekday and hour of a typical week: the last 4 weeks of visitor events, divided by 4 and rounded to a whole number.
 _Avoid_: Traffic, load, busyness
 
 **Station capacity**:

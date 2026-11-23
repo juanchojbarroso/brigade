@@ -25,6 +25,12 @@ TOKEN=$(curl -s localhost:8000/demo/users | jq -r '.data[0].demo_token')
 curl -H "Authorization: Bearer $TOKEN" localhost:8000/me
 ```
 
+The seed also simulates 4 weeks of **visitor events** per restaurant (`app/seed.py`, fixed random seed). `GET /demand` returns the caller's restaurant's **demand** (weighted sum per weekday × hour, Madrid time; weights in `app/domain/demand.py`) with a heatmap level per cell. Managers only: a worker gets 403.
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" localhost:8000/demand
+```
+
 Settings come from env vars or `apps/api/.env` (see `.env.example`): `DATABASE_URL` (default SQLite file), `DEMO_MODE` (default `false`), `CORS_ORIGINS` (JSON list).
 
 ## Test and lint
