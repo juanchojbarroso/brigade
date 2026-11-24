@@ -24,6 +24,15 @@
     "plugins": ["expo-secure-store"],
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "bc9eb9d1-b9fb-47c3-b1c6-d4b674134960"
+      }
+    },
+    "owner": "juanchojbarroso",
+    "updates": {
+      "url": "https://u.expo.dev/bc9eb9d1-b9fb-47c3-b1c6-d4b674134960"
     }
   }
 }
