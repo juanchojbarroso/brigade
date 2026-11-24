@@ -36,7 +36,7 @@ function answerWithError(status: number, code: string): void {
   });
 }
 
-async function renderScreen(ui: ReactElement = <MyWeekScreen onSwitchUser={jest.fn()} />): Promise<void> {
+async function renderScreen(ui: ReactElement = <MyWeekScreen />): Promise<void> {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   await render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
@@ -129,20 +129,6 @@ describe("MyWeekScreen", () => {
     // Assert
     expect(await screen.findByText("Monday")).toBeTruthy();
     expect(screen.queryByText("ignored by the UI")).toBeNull();
-  });
-
-  it("lets me switch user", async () => {
-    // Arrange
-    answerWith(200, makeSchedule());
-    const onSwitchUser = jest.fn();
-    await renderScreen(<MyWeekScreen onSwitchUser={onSwitchUser} />);
-    await screen.findByText("Monday");
-
-    // Act
-    await fireEvent.press(screen.getByRole("button", { name: "Switch user" }));
-
-    // Assert
-    await waitFor(() => expect(onSwitchUser).toHaveBeenCalledTimes(1));
   });
 
   it("moves to the new week when the app comes back to the foreground after Monday starts", async () => {

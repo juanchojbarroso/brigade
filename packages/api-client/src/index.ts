@@ -9,6 +9,7 @@ export type ApiClient = Client<paths>;
 export type HealthStatus = components["schemas"]["HealthStatus"];
 export type Role = components["schemas"]["Role"];
 export type UserPublic = components["schemas"]["UserPublic"];
+export type MyProfilePublic = components["schemas"]["MyProfilePublic"];
 export type DemoUserPublic = components["schemas"]["DemoUserPublic"];
 export type Station = components["schemas"]["Station"];
 export type StaffMemberPublic = components["schemas"]["StaffMemberPublic"];

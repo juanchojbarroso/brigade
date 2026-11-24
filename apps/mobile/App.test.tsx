@@ -23,11 +23,15 @@ jest.mock("@/screens/user-switcher-screen", () => {
   };
 });
 jest.mock("@/screens/my-week-screen", () => {
+  const { Text: T } = jest.requireActual("react-native");
+  return { MyWeekScreen: () => <T>my week screen</T> };
+});
+jest.mock("@/screens/profile-screen", () => {
   const { Pressable, Text: T } = jest.requireActual("react-native");
   return {
-    MyWeekScreen: ({ onSwitchUser }: { onSwitchUser: () => void }) => (
+    ProfileScreen: ({ onSwitchUser }: { onSwitchUser: () => void }) => (
       <Pressable accessibilityRole="button" accessibilityLabel="Switch user" onPress={onSwitchUser}>
-        <T>my week screen</T>
+        <T>profile screen</T>
       </Pressable>
     ),
   };
@@ -64,11 +68,25 @@ describe("App", () => {
     expect(screen.queryByText("availability screen")).toBeNull();
   });
 
-  it("starts the next worker on the availability tab after I switch user", async () => {
+  it("opens my profile from the Profile tab", async () => {
     // Arrange
     mockReadToken.mockResolvedValue("token");
     await render(<App />);
-    await fireEvent.press(await screen.findByRole("tab", { name: "My assignments" }));
+    await screen.findByText("availability screen");
+
+    // Act
+    await fireEvent.press(screen.getByRole("tab", { name: "Profile" }));
+
+    // Assert
+    expect(screen.getByText("profile screen")).toBeTruthy();
+    expect(screen.queryByText("availability screen")).toBeNull();
+  });
+
+  it("starts the next worker on the availability tab after I switch user from my profile", async () => {
+    // Arrange
+    mockReadToken.mockResolvedValue("token");
+    await render(<App />);
+    await fireEvent.press(await screen.findByRole("tab", { name: "Profile" }));
     await fireEvent.press(screen.getByRole("button", { name: "Switch user" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Pick a worker" }));
 

@@ -4,11 +4,12 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { BORDER_WIDTH, FONT_FAMILY, FONT_SIZES, MIN_TOUCH_TARGET, SPACING, usePalette } from "@/lib/theme";
 
-export type Tab = "availability" | "my_week";
+export type Tab = "availability" | "my_week" | "profile";
 
-const TABS: { tab: Tab; label: string; icon: "sliders" | "calendar" }[] = [
+const TABS: { tab: Tab; label: string; icon: "sliders" | "calendar" | "user" }[] = [
   { tab: "availability", label: "Availability", icon: "sliders" },
   { tab: "my_week", label: "My assignments", icon: "calendar" },
+  { tab: "profile", label: "Profile", icon: "user" },
 ];
 
 /** Bottom tabs: icon and label always visible, the active one inverted (DESIGN.md → Navigation). */

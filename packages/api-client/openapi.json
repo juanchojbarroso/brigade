@@ -72,6 +72,63 @@
         ]
       }
     },
+    "/me/profile": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Get My Profile",
+        "description": "The caller's name, restaurant, station and weekly limit. Worker only; everything comes from the token.\n\nThe name is the staff member's (what the schedule shows), not `User.name` (what `/me` shows).",
+        "operationId": "get_my_profile",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfilePublic"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error: the envelope, with a code from `ErrorCode`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid token (`unauthenticated`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller is not a worker (`forbidden`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/demo/users": {
       "get": {
         "tags": [
@@ -1183,6 +1240,34 @@
         ],
         "title": "MyAvailabilityPublic",
         "description": "The caller's standing availability: every weekday and shift, repeating every week until changed."
+      },
+      "MyProfilePublic": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "restaurant_name": {
+            "type": "string",
+            "title": "Restaurant Name"
+          },
+          "station": {
+            "$ref": "#/components/schemas/Station"
+          },
+          "weekly_limit": {
+            "type": "integer",
+            "title": "Weekly Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "restaurant_name",
+          "station",
+          "weekly_limit"
+        ],
+        "title": "MyProfilePublic",
+        "description": "A worker's own profile: who they are and where they work. No ids or token: the UI only shows it."
       },
       "MySchedulePublic": {
         "properties": {

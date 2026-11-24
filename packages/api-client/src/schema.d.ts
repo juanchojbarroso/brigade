@@ -38,6 +38,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Profile
+         * @description The caller's name, restaurant, station and weekly limit. Worker only; everything comes from the token.
+         *
+         *     The name is the staff member's (what the schedule shows), not `User.name` (what `/me` shows).
+         */
+        get: operations["get_my_profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/demo/users": {
         parameters: {
             query?: never;
@@ -408,6 +430,19 @@ export interface components {
             slots: components["schemas"]["AvailabilitySlotPublic"][];
         };
         /**
+         * MyProfilePublic
+         * @description A worker's own profile: who they are and where they work. No ids or token: the UI only shows it.
+         */
+        MyProfilePublic: {
+            /** Name */
+            name: string;
+            /** Restaurant Name */
+            restaurant_name: string;
+            station: components["schemas"]["Station"];
+            /** Weekly Limit */
+            weekly_limit: number;
+        };
+        /**
          * MySchedulePublic
          * @description The caller's own assignments in their restaurant's schedule of one week. Nobody else's data.
          */
@@ -652,6 +687,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserPublic"];
+                };
+            };
+            /** @description Error: the envelope, with a code from `ErrorCode` */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_my_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProfilePublic"];
+                };
+            };
+            /** @description No valid token (`unauthenticated`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not a worker (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Error: the envelope, with a code from `ErrorCode` */

@@ -11,7 +11,6 @@ import {
   View,
 } from "react-native";
 
-import { AppButton } from "@/components/app-button";
 import { AssignmentList } from "@/components/assignment-list";
 import { ErrorState } from "@/components/error-state";
 import { scheduleQueries } from "@/lib/api/my-schedule";
@@ -20,7 +19,7 @@ import { FONT_FAMILY, FONT_SIZES, SPACING, usePalette } from "@/lib/theme";
 import { currentWeekStart } from "@/lib/week";
 
 /** The signed-in worker's own shifts of the current week. Composes only: the data comes from the query. */
-export function MyWeekScreen({ onSwitchUser }: { onSwitchUser: () => void }): ReactElement {
+export function MyWeekScreen(): ReactElement {
   const palette = usePalette();
   const weekStart = useCurrentWeekStart();
   const { data, error, isPending, isRefetching, refetch } = useQuery(scheduleQueries.week(weekStart));
@@ -40,9 +39,6 @@ export function MyWeekScreen({ onSwitchUser }: { onSwitchUser: () => void }): Re
         schedule={data}
         onRetry={() => void refetch()}
       />
-      <View>
-        <AppButton label="Switch user" onPress={onSwitchUser} />
-      </View>
     </ScrollView>
   );
 }

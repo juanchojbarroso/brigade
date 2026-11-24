@@ -4,11 +4,11 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from app.auth import CurrentUser
+from app.auth import CurrentUser, CurrentWorkerIdentity
 from app.config import Settings, app_settings
 from app.db import get_session
 from app.errors import ErrorResponse, NotFound
-from app.models import Restaurant, Role, User
+from app.models import Restaurant, Role, StaffMember, Station, User
 
 router = APIRouter(tags=["users"])
 
@@ -19,6 +19,15 @@ class UserPublic(BaseModel):
     name: str
     role: Role
     restaurant_name: str
+
+
+class MyProfilePublic(BaseModel):
+    """A worker's own profile: who they are and where they work. No ids or token: the UI only shows it."""
+
+    name: str
+    restaurant_name: str
+    station: Station
+    weekly_limit: int
 
 
 class DemoUserPublic(UserPublic):
@@ -34,6 +43,31 @@ class DemoUsersPublic(BaseModel):
 def get_me(user: CurrentUser, session: Annotated[Session, Depends(get_session)]) -> UserPublic:
     restaurant = session.exec(select(Restaurant).where(Restaurant.id == user.restaurant_id)).one()
     return UserPublic(name=user.name, role=user.role, restaurant_name=restaurant.name)
+
+
+@router.get(
+    "/me/profile",
+    responses={
+        401: {"model": ErrorResponse, "description": "No valid token (`unauthenticated`)"},
+        403: {"model": ErrorResponse, "description": "The caller is not a worker (`forbidden`)"},
+    },
+)
+def get_my_profile(worker: CurrentWorkerIdentity, session: Annotated[Session, Depends(get_session)]) -> MyProfilePublic:
+    """The caller's name, restaurant, station and weekly limit. Worker only; everything comes from the token.
+
+    The name is the staff member's (what the schedule shows), not `User.name` (what `/me` shows).
+    """
+    staff_member, restaurant = session.exec(
+        select(StaffMember, Restaurant)
+        .join(Restaurant)
+        .where(StaffMember.id == worker.staff_member_id, StaffMember.restaurant_id == worker.restaurant_id)
+    ).one()
+    return MyProfilePublic(
+        name=staff_member.name,
+        restaurant_name=restaurant.name,
+        station=staff_member.station,
+        weekly_limit=staff_member.weekly_limit,
+    )
 
 
 @router.get("/demo/users", responses={404: {"model": ErrorResponse, "description": "DEMO_MODE is off"}})

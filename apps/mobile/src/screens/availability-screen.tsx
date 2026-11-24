@@ -10,7 +10,7 @@ import { SAVED_MESSAGE, WEEKDAYS, WEEKDAY_LABELS, toShiftLabel, toShiftName } fr
 import { BORDER_WIDTH, FONT_FAMILY, FONT_SIZES, SPACING, usePalette } from "@/lib/theme";
 
 /** Where I say, for each weekday and shift, whether I prefer, can or cannot work. Repeats every week until changed. */
-export function AvailabilityScreen({ onSwitchUser }: { onSwitchUser: () => void }): ReactElement {
+export function AvailabilityScreen(): ReactElement {
   const palette = usePalette();
   const { query, save, statusOf, change, saveAll } = useAvailabilityDraft();
   const { data, error, isPending, refetch } = query;
@@ -70,9 +70,6 @@ export function AvailabilityScreen({ onSwitchUser }: { onSwitchUser: () => void 
           </View>
         </>
       )}
-      <View>
-        <AppButton label="Switch user" onPress={onSwitchUser} />
-      </View>
     </ScrollView>
   );
 }

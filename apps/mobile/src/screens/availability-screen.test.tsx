@@ -36,13 +36,13 @@ function answerGet(data: MyAvailabilityPublic): void {
   mockGet.mockResolvedValue({ data, response: new Response(null, { status: 200 }) });
 }
 
-async function renderScreen(onSwitchUser: () => void = jest.fn()): Promise<void> {
+async function renderScreen(): Promise<void> {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { gcTime: 0 } },
   });
   await render(
     <QueryClientProvider client={client}>
-      <AvailabilityScreen onSwitchUser={onSwitchUser} />
+      <AvailabilityScreen />
     </QueryClientProvider>,
   );
 }
@@ -163,19 +163,6 @@ describe("AvailabilityScreen", () => {
     await act(async () =>
       finishSave({ data: makeAvailability(), response: new Response(null, { status: 200 }) }),
     );
-  });
-
-  it("lets me switch user from this screen", async () => {
-    // Arrange
-    answerGet(makeAvailability());
-    const onSwitchUser = jest.fn();
-    await renderScreen(onSwitchUser);
-
-    // Act
-    await fireEvent.press(await screen.findByRole("button", { name: "Switch user" }));
-
-    // Assert
-    expect(onSwitchUser).toHaveBeenCalledTimes(1);
   });
 
   it("shows a loading state while my availability is on its way", async () => {

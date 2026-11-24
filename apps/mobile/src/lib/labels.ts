@@ -49,3 +49,8 @@ export function toShiftName(shift: ShiftPublic): string {
 }
 
 export const SAVED_MESSAGE = "Availability saved.";
+
+/** A weekly limit as the screen shows it, e.g. `5 shifts a week` (`1 shift a week`). */
+export function toWeeklyLimitLabel(weeklyLimit: number): string {
+  return `${weeklyLimit} ${weeklyLimit === 1 ? "shift" : "shifts"} a week`;
+}

@@ -9,6 +9,7 @@ import { clearToken, readToken } from "@/lib/session";
 import { usePalette } from "@/lib/theme";
 import { AvailabilityScreen } from "@/screens/availability-screen";
 import { MyWeekScreen } from "@/screens/my-week-screen";
+import { ProfileScreen } from "@/screens/profile-screen";
 import { UserSwitcherScreen } from "@/screens/user-switcher-screen";
 
 const queryClient = createQueryClient();
@@ -36,12 +37,15 @@ export default function App(): ReactElement {
       <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }}>
         {signIn === "signed_in" && (
           <>
-            {/* Both stay mounted so the availability draft survives a tab switch. */}
+            {/* All stay mounted so the availability draft survives a tab switch. */}
             <View style={{ flex: 1, display: tab === "availability" ? "flex" : "none" }}>
-              <AvailabilityScreen onSwitchUser={() => void handleSwitchUser()} />
+              <AvailabilityScreen />
             </View>
             <View style={{ flex: 1, display: tab === "my_week" ? "flex" : "none" }}>
-              <MyWeekScreen onSwitchUser={() => void handleSwitchUser()} />
+              <MyWeekScreen />
+            </View>
+            <View style={{ flex: 1, display: tab === "profile" ? "flex" : "none" }}>
+              <ProfileScreen onSwitchUser={() => void handleSwitchUser()} />
             </View>
             <TabBar current={tab} onChange={setTab} />
           </>
