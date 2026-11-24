@@ -2,13 +2,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.auth import CurrentUser, CurrentWorkerIdentity
 from app.config import Settings, app_settings
 from app.db import get_session
 from app.errors import ErrorResponse, NotFound
-from app.models import Restaurant, Role, StaffMember, Station, User
+from app.models import Role, Station
+from app.services.users import demo_users, my_staff_member_and_restaurant, restaurant_of
 
 router = APIRouter(tags=["users"])
 
@@ -41,7 +42,7 @@ class DemoUsersPublic(BaseModel):
 
 @router.get("/me")
 def get_me(user: CurrentUser, session: Annotated[Session, Depends(get_session)]) -> UserPublic:
-    restaurant = session.exec(select(Restaurant).where(Restaurant.id == user.restaurant_id)).one()
+    restaurant = restaurant_of(session, user)
     return UserPublic(name=user.name, role=user.role, restaurant_name=restaurant.name)
 
 
@@ -57,11 +58,7 @@ def get_my_profile(worker: CurrentWorkerIdentity, session: Annotated[Session, De
 
     The name is the staff member's (what the schedule shows), not `User.name` (what `/me` shows).
     """
-    staff_member, restaurant = session.exec(
-        select(StaffMember, Restaurant)
-        .join(Restaurant)
-        .where(StaffMember.id == worker.staff_member_id, StaffMember.restaurant_id == worker.restaurant_id)
-    ).one()
+    staff_member, restaurant = my_staff_member_and_restaurant(session, worker.restaurant_id, worker.staff_member_id)
     return MyProfilePublic(
         name=staff_member.name,
         restaurant_name=restaurant.name,
@@ -77,7 +74,7 @@ def list_demo_users(
     """Public demo switcher: the one token-issuing endpoint X-SEC-01 allows. Lists every seeded user."""
     if not settings.demo_mode:
         raise NotFound()
-    rows = session.exec(select(User, Restaurant).join(Restaurant).order_by(Restaurant.name, User.role, User.name)).all()
+    rows = demo_users(session)
     # shortcut: no limit/offset (X-PAG-01); the seed is a handful of users. Add them if the list grows.
     data = [DemoUserPublic(name=u.name, role=u.role, restaurant_name=r.name, demo_token=u.demo_token) for u, r in rows]
     return DemoUsersPublic(data=data, count=len(data))

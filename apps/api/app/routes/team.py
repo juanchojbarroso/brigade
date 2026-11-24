@@ -2,12 +2,14 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path
 from pydantic import BaseModel
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.auth import CurrentManager
 from app.db import get_session
 from app.errors import ErrorResponse, NotFound
-from app.models import Shift, StaffMember, Station
+from app.models import StaffMember, Station
+from app.services.staffing import shifts_for_restaurant
+from app.services.team import owned_staff_member, staff_members_for_restaurant
 
 MANAGER_ONLY_RESPONSES: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse, "description": "No valid token"},
@@ -50,9 +52,7 @@ def get_owned_staff_member(
     staff_member_id: Annotated[int, Path(ge=1, le=MAX_ID)], manager: CurrentManager, session: SessionDep
 ) -> StaffMember:
     """The staff member, only if it is the caller's restaurant's; another restaurant's is a 404 so ids don't leak."""
-    staff_member = session.exec(
-        select(StaffMember).where(StaffMember.id == staff_member_id, StaffMember.restaurant_id == manager.restaurant_id)
-    ).first()
+    staff_member = owned_staff_member(session, manager.restaurant_id, staff_member_id)
     if staff_member is None:
         raise NotFound()
     return staff_member
@@ -61,11 +61,7 @@ def get_owned_staff_member(
 # shortcut: no limit/offset (X-PAG-01) on these lists; a restaurant has a handful of staff and two shifts.
 @router.get("/staff-members")
 def list_staff_members(manager: CurrentManager, session: SessionDep) -> StaffMembersPublic:
-    rows = session.exec(
-        select(StaffMember)
-        .where(StaffMember.restaurant_id == manager.restaurant_id)
-        .order_by(StaffMember.station, StaffMember.name)
-    ).all()
+    rows = staff_members_for_restaurant(session, manager.restaurant_id)
     data = [StaffMemberPublic.model_validate(row, from_attributes=True) for row in rows]
     return StaffMembersPublic(data=data, count=len(data))
 
@@ -82,8 +78,6 @@ def get_staff_member(
 
 @router.get("/shifts")
 def list_shifts(manager: CurrentManager, session: SessionDep) -> ShiftsPublic:
-    rows = session.exec(
-        select(Shift).where(Shift.restaurant_id == manager.restaurant_id).order_by(Shift.start_hour)
-    ).all()
+    rows = shifts_for_restaurant(session, manager.restaurant_id)
     data = [ShiftPublic.model_validate(row, from_attributes=True) for row in rows]
     return ShiftsPublic(data=data, count=len(data))

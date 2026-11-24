@@ -40,6 +40,7 @@ Rule IDs in brackets. Reasons, review-only checks and what was left out: `docs/s
 - Formatting and lint: `uv run ruff format` + `uv run ruff check --fix`. Must be clean before committing.
 - Type hints on every function signature. No business numbers inline: constants at module top in `SCREAMING_SNAKE` with units (`TIME_LIMIT_SECONDS`) [X-CFG-03].
 - Layers: routes (thin) → services (glue: DB + domain) → pure domain modules. The solver is pure (no DB, no FastAPI imports) so it can be unit-tested.
+- Routes never query the database: no `select(...)` or `session.exec(...)` in `app/routes/`. They call a service function (scoped by `restaurant_id`) and map its result to a schema. Reuse an existing service query (e.g. `shifts_for_restaurant`) instead of writing a copy. Pinned by `tests/test_layers.py`.
 - The solver is CPU-bound: call it from `def`, not `async def` [FA-API-14].
 - Outbound calls (e.g. a future LLM) always have a timeout.
 
