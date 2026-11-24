@@ -105,7 +105,15 @@ def test_a_manager_generates_the_schedule_of_a_week_for_their_own_restaurant(
     assert body["assignments"]
     assert {a["staff_member"]["id"] for a in body["assignments"]} <= _staff_ids(engine, restaurant_name)
     assert {a["shift_id"] for a in body["assignments"]} <= _shift_ids(engine, restaurant_name)
-    assert set(body) == {"week_start", "generated_at", "shifts", "assignments", "shortfalls"}
+    assert set(body) == {
+        "week_start",
+        "generated_at",
+        "shifts",
+        "assignments",
+        "shortfalls",
+        "satisfaction",
+        "team_satisfaction",
+    }
     assert all(set(a["staff_member"]) == {"id", "name", "station"} for a in body["assignments"])
 
 
@@ -418,3 +426,214 @@ def test_a_failure_while_saving_the_new_schedule_keeps_the_old_one_because_the_r
     del app.dependency_overrides[get_solver]  # type: ignore[attr-defined]
     assert _get(client, headers).json() == existing
     assert _schedule_count(engine) == 1
+
+
+def _fixed_solver(
+    assignments: list[AssignmentResult],
+) -> Callable[[list[StaffInput], list[SlotInput], dict], SolverResult]:
+    def solve(staff: list[StaffInput], slots: list[SlotInput], availability: dict) -> SolverResult:
+        return SolverResult(assignments=assignments, shortfalls=[])
+
+    return solve
+
+
+def _set_preferences(engine: Engine, staff_member_id: int, slots: list[tuple[Weekday, int]]) -> None:
+    """Make exactly these slots the staff member's preferred ones and every other slot of theirs merely available."""
+    with Session(engine) as session:
+        for row in session.exec(select(StaffAvailability).where(StaffAvailability.staff_member_id == staff_member_id)):
+            row.status = Availability.preferred if (row.weekday, row.shift_id) in slots else Availability.available
+        session.commit()
+
+
+def _set_weekly_limit(engine: Engine, staff_member_id: int, weekly_limit: int) -> None:
+    with Session(engine) as session:
+        member = session.get(StaffMember, staff_member_id)
+        assert member is not None
+        member.weekly_limit = weekly_limit
+        session.commit()
+
+
+def _three_staff_members(engine: Engine) -> list[int]:
+    return sorted(_staff_ids(engine, LUNCH_BAR))[:3]
+
+
+def test_the_schedule_carries_each_staff_members_satisfaction_and_the_teams_computed_by_the_api(
+    client: TestClient, engine: Engine
+) -> None:
+    # Arrange: one member gets half their two preferred slots, one gets none of theirs, one has no preferences.
+    half, none, nothing_asked = _three_staff_members(engine)
+    lunch, dinner = sorted(_shift_ids(engine, LUNCH_BAR))[:2]
+    _set_all_availability(engine, LUNCH_BAR, Availability.available)
+    _set_preferences(engine, half, [(Weekday.monday, lunch), (Weekday.tuesday, lunch)])
+    _set_preferences(engine, none, [(Weekday.monday, dinner)])
+    _set_preferences(engine, nothing_asked, [])
+    for member in (half, none, nothing_asked):
+        _set_weekly_limit(engine, member, 5)
+    granted = [AssignmentResult(staff_member_id=half, weekday=Weekday.monday, shift_id=lunch)]
+    client.app.dependency_overrides[get_solver] = lambda: _fixed_solver(granted)  # type: ignore[attr-defined]
+    headers = _auth(client, _manager_of(LUNCH_BAR))
+
+    # Act
+    body = _generate(client, headers).json()
+
+    # Assert
+    scores = {row["staff_member"]["id"]: row["satisfaction"] for row in body["satisfaction"]}
+    assert scores[half] == 0.5
+    assert scores[none] == 0.0
+    assert scores[nothing_asked] is None
+    assert body["team_satisfaction"] == 0.25  # (0.5 + 0.0) ÷ 2: the member with no preferences does not count
+
+
+def test_satisfaction_lists_every_staff_member_of_the_restaurant_even_those_with_no_shift(
+    client: TestClient, engine: Engine
+) -> None:
+    # Arrange
+    client.app.dependency_overrides[get_solver] = lambda: _fixed_solver([])  # type: ignore[attr-defined]
+    headers = _auth(client, _manager_of(LUNCH_BAR))
+
+    # Act
+    body = _generate(client, headers).json()
+
+    # Assert
+    assert {row["staff_member"]["id"] for row in body["satisfaction"]} == _staff_ids(engine, LUNCH_BAR)
+    assert all(set(row) == {"staff_member", "satisfaction"} for row in body["satisfaction"])
+
+
+def test_without_any_preferred_slot_nobody_has_a_score_and_the_team_has_none(
+    client: TestClient, engine: Engine
+) -> None:
+    # Arrange
+    _set_all_availability(engine, LUNCH_BAR, Availability.available)
+    headers = _auth(client, _manager_of(LUNCH_BAR))
+
+    # Act
+    body = _generate(client, headers).json()
+
+    # Assert
+    assert all(row["satisfaction"] is None for row in body["satisfaction"])
+    assert body["team_satisfaction"] is None
+
+
+def test_the_weekly_limit_caps_the_slots_a_staff_member_could_have_been_granted(
+    client: TestClient, engine: Engine
+) -> None:
+    # Arrange: four preferred slots but a limit of two, and both granted shifts are preferred ones.
+    member = _three_staff_members(engine)[0]
+    lunch, dinner = sorted(_shift_ids(engine, LUNCH_BAR))[:2]
+    preferred = [
+        (Weekday.monday, lunch),
+        (Weekday.tuesday, lunch),
+        (Weekday.wednesday, lunch),
+        (Weekday.thursday, lunch),
+    ]
+    _set_all_availability(engine, LUNCH_BAR, Availability.available)
+    _set_preferences(engine, member, preferred)
+    _set_weekly_limit(engine, member, 2)
+    granted = [AssignmentResult(staff_member_id=member, weekday=d, shift_id=s) for d, s in preferred[:2]]
+    client.app.dependency_overrides[get_solver] = lambda: _fixed_solver(granted)  # type: ignore[attr-defined]
+    headers = _auth(client, _manager_of(LUNCH_BAR))
+
+    # Act
+    body = _generate(client, headers).json()
+
+    # Assert
+    scores = {row["staff_member"]["id"]: row["satisfaction"] for row in body["satisfaction"]}
+    assert scores[member] == 1.0
+
+
+def test_reading_the_schedule_gives_the_same_satisfaction_as_generating_it(client: TestClient) -> None:
+    # Arrange
+    headers = _auth(client, _manager_of(LUNCH_BAR))
+    generated = _generate(client, headers).json()
+
+    # Act
+    read = _get(client, headers).json()
+
+    # Assert
+    assert read["satisfaction"] == generated["satisfaction"]
+    assert read["team_satisfaction"] == generated["team_satisfaction"]
+
+
+def test_satisfaction_only_counts_the_preferences_of_the_managers_own_restaurant(
+    client: TestClient, engine: Engine
+) -> None:
+    # Arrange: the lunch bar's staff all prefer everything; the bistro's staff prefer nothing.
+    _set_all_availability(engine, LUNCH_BAR, Availability.preferred)
+    _set_all_availability(engine, BISTRO, Availability.available)
+    client.app.dependency_overrides[get_solver] = lambda: _fixed_solver([])  # type: ignore[attr-defined]
+    headers = _auth(client, _manager_of(BISTRO))
+
+    # Act
+    body = _generate(client, headers).json()
+
+    # Assert
+    assert {row["staff_member"]["id"] for row in body["satisfaction"]} == _staff_ids(engine, BISTRO)
+    assert body["team_satisfaction"] is None
+
+
+def test_the_solver_is_told_which_slots_are_weekend_slots_from_friday_dinner_to_sunday_dinner(
+    client: TestClient, engine: Engine
+) -> None:
+    # Arrange
+    seen: list[SlotInput] = []
+
+    def recording_solver(staff: list[StaffInput], slots: list[SlotInput], availability: dict) -> SolverResult:
+        seen.extend(slots)
+        return SolverResult(assignments=[], shortfalls=[])
+
+    client.app.dependency_overrides[get_solver] = lambda: recording_solver  # type: ignore[attr-defined]
+    headers = _auth(client, _manager_of(LUNCH_BAR))
+    with Session(engine) as session:
+        names = {
+            s.id: s.name
+            for s in session.exec(select(Shift).where(Shift.restaurant_id == _restaurant_id(session, LUNCH_BAR)))
+        }
+
+    # Act
+    _generate(client, headers)
+
+    # Assert
+    weekend = {(slot.weekday.value, names[slot.shift_id]) for slot in seen if slot.is_weekend}
+    assert weekend == {
+        ("friday", "dinner"),
+        ("saturday", "lunch"),
+        ("saturday", "dinner"),
+        ("sunday", "lunch"),
+        ("sunday", "dinner"),
+    }
+
+
+def test_changing_availability_after_generating_does_not_change_the_saved_schedules_satisfaction(
+    client: TestClient, engine: Engine
+) -> None:
+    # Arrange
+    _set_all_availability(engine, LUNCH_BAR, Availability.preferred)
+    headers = _auth(client, _manager_of(LUNCH_BAR))
+    generated = _generate(client, headers).json()
+    _set_all_availability(engine, LUNCH_BAR, Availability.available)
+
+    # Act
+    read = _get(client, headers).json()
+
+    # Assert
+    assert generated["team_satisfaction"] is not None
+    assert read["satisfaction"] == generated["satisfaction"]
+    assert read["team_satisfaction"] == generated["team_satisfaction"]
+
+
+def test_a_manager_never_reads_the_saved_satisfaction_of_another_restaurants_schedule(
+    client: TestClient, engine: Engine
+) -> None:
+    # Arrange: the lunch bar generates a week; the bistro's manager asks for the same week.
+    _set_all_availability(engine, LUNCH_BAR, Availability.preferred)
+    _generate(client, _auth(client, _manager_of(LUNCH_BAR)))
+    bistro = _auth(client, _manager_of(BISTRO))
+
+    # Act
+    before = _get(client, bistro)
+    _generate(client, bistro)
+    after = _get(client, bistro).json()
+
+    # Assert
+    assert before.status_code == 404
+    assert {row["staff_member"]["id"] for row in after["satisfaction"]} == _staff_ids(engine, BISTRO)

@@ -912,6 +912,28 @@
             },
             "type": "array",
             "title": "Shortfalls"
+          },
+          "satisfaction": {
+            "items": {
+              "$ref": "#/components/schemas/StaffSatisfactionPublic"
+            },
+            "type": "array",
+            "title": "Satisfaction",
+            "description": "Every staff member of the restaurant."
+          },
+          "team_satisfaction": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Satisfaction",
+            "description": "The average of the staff members who have a score. Null when nobody does."
           }
         },
         "type": "object",
@@ -920,7 +942,9 @@
           "generated_at",
           "shifts",
           "assignments",
-          "shortfalls"
+          "shortfalls",
+          "satisfaction",
+          "team_satisfaction"
         ],
         "title": "SchedulePublic",
         "description": "One restaurant's schedule for one week. Slots with no shortfall are fully covered."
@@ -1106,6 +1130,33 @@
           "count"
         ],
         "title": "StaffMembersPublic"
+      },
+      "StaffSatisfactionPublic": {
+        "properties": {
+          "staff_member": {
+            "$ref": "#/components/schemas/ScheduleStaffMemberPublic"
+          },
+          "satisfaction": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Satisfaction",
+            "description": "Preferred slots granted \u00f7 min(preferred slots marked, weekly limit). Null: no preferred slots."
+          }
+        },
+        "type": "object",
+        "required": [
+          "staff_member",
+          "satisfaction"
+        ],
+        "title": "StaffSatisfactionPublic"
       },
       "StaffingNeedPublic": {
         "properties": {

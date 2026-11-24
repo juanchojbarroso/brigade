@@ -5,8 +5,9 @@ knows nothing about it.
 
 Hard rules: never place a staff member in a slot they are unavailable for (missing availability counts as
 unavailable), never above their weekly limit, at most one shift per day, never above a slot's staffing need, and only
-at their own station. Coverage is near-hard: a shortfall is allowed but heavily penalised, and always reported, so
-the solver always returns a schedule.
+at their own station. Coverage is near-hard: a shortfall is allowed but heavily penalised, and always reported, so the
+solver always returns a schedule. After coverage come the soft goals: grant preferred slots, and spread the weekend
+slots evenly across staff members.
 """
 
 from collections import defaultdict
@@ -23,8 +24,22 @@ SOLVER_TIME_LIMIT_SECONDS = 10.0
 # One worker and a fixed seed, so the same input always gives the same schedule: regenerating does not shuffle it.
 SOLVER_WORKER_COUNT = 1
 SOLVER_RANDOM_SEED = 0
-# What one missing staff member costs. Large, so coverage wins over any soft goal added later.
+# What one missing staff member costs. Large, so coverage wins over the soft goals: the most they can add up to in one
+# restaurant's week stays well below it.
 SHORTFALL_PENALTY = 1000
+# Soft goals, in priority order: granting a preferred slot is worth more than shaving one slot off the busiest
+# staff member's weekend.
+PREFERRED_SLOT_REWARD = 10
+WEEKEND_SPREAD_PENALTY = 5  # per weekend slot of each station's busiest staff member
+# The weekend runs from Friday dinner to Sunday dinner: on Friday, only shifts that start from this hour count.
+WEEKEND_FRIDAY_FROM_HOUR = 17
+
+
+def is_weekend_slot(weekday: Weekday, shift_start_hour: int) -> bool:
+    """Friday dinner to Sunday dinner: the busy, unpopular slots the schedule spreads across staff members."""
+    if weekday == Weekday.friday:
+        return shift_start_hour >= WEEKEND_FRIDAY_FROM_HOUR
+    return weekday in (Weekday.saturday, Weekday.sunday)
 
 
 @dataclass(frozen=True)
@@ -42,6 +57,7 @@ class SlotInput:
     shift_id: int
     station: str
     staffing_need: int
+    is_weekend: bool  # Friday dinner to Sunday dinner: the slots the weekend spread evens out
 
 
 @dataclass(frozen=True)
@@ -109,8 +125,29 @@ def solve_schedule(
         model.add(sum(slot_vars) <= slot.staffing_need)
         covered.append(sum(slot_vars))
 
-    # Total need minus what is covered, so minimising it maximises coverage.
-    model.minimize(SHORTFALL_PENALTY * (sum(slot.staffing_need for slot in slots) - sum(covered)))
+    preferred = [var for key, var in placed.items() if availability[key] == Availability.preferred]
+
+    # Per station, the weekend slots of its busiest staff member: pushing each down spreads the weekend evenly among the
+    # people who can actually share it, so a thin station does not excuse an uneven one.
+    weekend_keys = {(slot.weekday, slot.shift_id) for slot in slots if slot.is_weekend}
+    busiest_weekend = {
+        station: model.new_int_var(0, len(weekend_keys), f"busiest_weekend_{station}")
+        for station in {member.station for member in staff}
+    }
+    for member in staff:
+        member_weekend = [
+            var
+            for (staff_id, weekday, shift_id), var in placed.items()
+            if staff_id == member.id and (weekday, shift_id) in weekend_keys
+        ]
+        model.add(sum(member_weekend) <= busiest_weekend[member.station])
+
+    # Total need minus what is covered, so minimising it maximises coverage; the soft goals only break ties.
+    model.minimize(
+        SHORTFALL_PENALTY * (sum(slot.staffing_need for slot in slots) - sum(covered))
+        - PREFERRED_SLOT_REWARD * sum(preferred)
+        + WEEKEND_SPREAD_PENALTY * sum(busiest_weekend.values())
+    )
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = SOLVER_TIME_LIMIT_SECONDS

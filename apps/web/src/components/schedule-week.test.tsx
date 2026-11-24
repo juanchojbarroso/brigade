@@ -27,6 +27,12 @@ function makeSchedule(): SchedulePublic {
       { weekday: "monday", shift_id: 1, station: "kitchen", missing: 1 },
       { weekday: "tuesday", shift_id: 2, station: "floor", missing: 2 },
     ],
+    satisfaction: [
+      { staff_member: { id: 1, name: "Luis Gómez", station: "kitchen" }, satisfaction: 0.5 },
+      { staff_member: { id: 2, name: "Marta Vidal", station: "floor" }, satisfaction: null },
+      { staff_member: { id: 3, name: "Sofía Castro", station: "kitchen" }, satisfaction: 1 },
+    ],
+    team_satisfaction: 0.75,
   };
 }
 
@@ -92,7 +98,9 @@ describe("ScheduleWeek", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual(["Marta Vidal"]);
-    expect(within(screen.getByRole("table")).getAllByRole("rowheader")).toHaveLength(7);
+    expect(
+      within(screen.getByRole("table", { name: /^Schedule for the week/ })).getAllByRole("rowheader"),
+    ).toHaveLength(7);
   });
 
   it("labels each column with its shift (name and hours) and its station", async () => {
@@ -104,7 +112,7 @@ describe("ScheduleWeek", () => {
 
     // Assert
     expect(
-      within(screen.getByRole("table"))
+      within(screen.getByRole("table", { name: /^Schedule for the week/ }))
         .getAllByRole("columnheader")
         .map((header) => header.textContent),
     ).toEqual(["Weekday", "lunch 11:00–16:00", "dinner 17:00–23:00", "Kitchen", "Floor", "Kitchen", "Floor"]);
@@ -189,5 +197,48 @@ describe("ScheduleWeek", () => {
     // Assert
     expect(screen.getByRole("alert").textContent).toContain("Something went wrong on our side.");
     expect(screen.getByRole("link", { name: "Retry" }).getAttribute("href")).toBe(`/schedule?week=${WEEK}`);
+  });
+
+  it("shows each staff member's satisfaction as a percentage, and a dash when they have none", async () => {
+    // Arrange
+    answerWith(200, makeSchedule());
+
+    // Act
+    render(await ScheduleWeek({ weekStart: WEEK }));
+
+    // Assert
+    const table = screen.getByRole("table", { name: "Satisfaction per staff member" });
+    expect(within(within(table).getByRole("row", { name: /Luis Gómez/ })).getByText("50%")).toBeDefined();
+    expect(within(within(table).getByRole("row", { name: /Sofía Castro/ })).getByText("100%")).toBeDefined();
+    expect(within(within(table).getByRole("row", { name: /Marta Vidal/ })).getByText("—")).toBeDefined();
+  });
+
+  it("shows the team satisfaction the API computed, without computing it from the staff members", async () => {
+    // Arrange: a team value that is not the average of the rows, so only showing the API's number passes.
+    answerWith(200, { ...makeSchedule(), team_satisfaction: 0.6 });
+
+    // Act
+    render(await ScheduleWeek({ weekStart: WEEK }));
+
+    // Assert
+    expect(screen.getByText("Team satisfaction")).toBeDefined();
+    expect(screen.getByText("60%")).toBeDefined();
+  });
+
+  it("shows a dash for the team when nobody has a score", async () => {
+    // Arrange
+    const schedule = makeSchedule();
+    answerWith(200, {
+      ...schedule,
+      satisfaction: schedule.satisfaction.map((row) => ({ ...row, satisfaction: null })),
+      team_satisfaction: null,
+    });
+
+    // Act
+    render(await ScheduleWeek({ weekStart: WEEK }));
+
+    // Assert
+    const team = screen.getByText("Team satisfaction").parentElement;
+    expect(team?.textContent).toContain("—");
   });
 });

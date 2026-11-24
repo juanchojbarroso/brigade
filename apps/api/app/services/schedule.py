@@ -9,10 +9,20 @@ from sqlmodel import Session, col, delete, select
 
 from app.domain.availability import Availability
 from app.domain.demand import Weekday, demand_by_weekday_and_hour
-from app.domain.scheduling import SlotInput, SolverResult, StaffInput
+from app.domain.satisfaction import satisfaction, team_satisfaction
+from app.domain.scheduling import SlotInput, SolverResult, StaffInput, is_weekend_slot
 from app.domain.staffing import staffing_needs
 from app.errors import InternalError
-from app.models import Assignment, Schedule, ScheduleShortfall, Shift, StaffAvailability, StaffMember, Station
+from app.models import (
+    Assignment,
+    Schedule,
+    ScheduleShortfall,
+    Shift,
+    StaffAvailability,
+    StaffMember,
+    StaffSatisfaction,
+    Station,
+)
 from app.services.demand import visitor_events_for_restaurant
 from app.services.staffing import shifts_for_restaurant, station_rules_for_restaurant
 
@@ -30,6 +40,9 @@ class ScheduleData:
     shifts: list[Shift]
     assignments: list[tuple[Assignment, StaffMember]]
     shortfalls: list[ScheduleShortfall]
+    # Every staff member of the restaurant with their satisfaction (None: no preferred slots), then the team's.
+    satisfaction: list[tuple[StaffMember, float | None]]
+    team_satisfaction: float | None
 
 
 def replace_schedule(
@@ -45,7 +58,13 @@ def replace_schedule(
     shifts = shifts_for_restaurant(session, restaurant_id)
     events = visitor_events_for_restaurant(session, restaurant_id, now)
     slots = [
-        SlotInput(weekday=n.weekday, shift_id=n.shift.id, station=n.station, staffing_need=n.staffing_need)
+        SlotInput(
+            weekday=n.weekday,
+            shift_id=n.shift.id,
+            station=n.station,
+            staffing_need=n.staffing_need,
+            is_weekend=is_weekend_slot(n.weekday, n.shift.start_hour),
+        )
         for n in staffing_needs(
             demand_by_weekday_and_hour(events), shifts, station_rules_for_restaurant(session, restaurant_id)
         )
@@ -62,11 +81,17 @@ def replace_schedule(
         select(Schedule).where(Schedule.restaurant_id == restaurant_id, Schedule.week_start == week_start)
     ).first()
     if existing is not None:
-        for table in (Assignment, ScheduleShortfall):
+        for table in (Assignment, ScheduleShortfall, StaffSatisfaction):
             session.exec(delete(table).where(col(table.schedule_id) == existing.id))  # type: ignore[attr-defined]
         session.delete(existing)
         session.flush()
-    schedule = Schedule(restaurant_id=restaurant_id, week_start=week_start, generated_at=now)
+    scores = _scores(staff_members, result, availability)
+    schedule = Schedule(
+        restaurant_id=restaurant_id,
+        week_start=week_start,
+        generated_at=now,
+        team_satisfaction=team_satisfaction(score for _, score in scores),
+    )
     session.add(schedule)
     session.flush()  # assigns schedule.id
     assert schedule.id is not None
@@ -91,8 +116,40 @@ def replace_schedule(
         )
         for s in result.shortfalls
     )
+    session.add_all(
+        StaffSatisfaction(
+            restaurant_id=restaurant_id, schedule_id=schedule.id, staff_member_id=_id_of(member), satisfaction=score
+        )
+        for member, score in scores
+    )
     session.commit()
     return _load(session, schedule)
+
+
+def _id_of(member: StaffMember) -> int:
+    assert member.id is not None  # loaded from the database, so it has one
+    return member.id
+
+
+def _scores(
+    staff_members: Sequence[StaffMember],
+    result: SolverResult,
+    availability: Mapping[tuple[int, Weekday, int], Availability],
+) -> list[tuple[StaffMember, float | None]]:
+    """Each staff member's satisfaction with the solver's result, judged against the preferences it was solved with."""
+    preferred = {key for key, status in availability.items() if status == Availability.preferred}
+    granted = {(a.staff_member_id, a.weekday, a.shift_id) for a in result.assignments} & preferred
+    return [
+        (
+            member,
+            satisfaction(
+                granted=sum(1 for staff_id, _, _ in granted if staff_id == member.id),
+                preferred_marked=sum(1 for staff_id, _, _ in preferred if staff_id == member.id),
+                weekly_limit=member.weekly_limit,
+            ),
+        )
+        for member in staff_members
+    ]
 
 
 def _check_solver_output(result: SolverResult, restaurant_id: int, staff_ids: set[int], shift_ids: set[int]) -> None:
@@ -143,6 +200,16 @@ def _load(session: Session, schedule: Schedule) -> ScheduleData:
     shifts = session.exec(
         select(Shift).where(Shift.restaurant_id == restaurant_id).order_by(col(Shift.start_hour))
     ).all()
+    saved_scores = session.exec(
+        select(StaffSatisfaction, StaffMember)
+        .join(StaffMember, col(StaffMember.id) == col(StaffSatisfaction.staff_member_id))
+        .where(
+            StaffSatisfaction.schedule_id == schedule.id,
+            StaffSatisfaction.restaurant_id == restaurant_id,
+            StaffMember.restaurant_id == restaurant_id,
+        )
+        .order_by(col(StaffMember.id))
+    ).all()
     return ScheduleData(
         schedule=schedule,
         shifts=list(shifts),
@@ -150,4 +217,6 @@ def _load(session: Session, schedule: Schedule) -> ScheduleData:
         shortfalls=sorted(
             shortfalls, key=lambda s: (weekdays.index(s.weekday), s.shift_id, list(Station).index(s.station))
         ),
+        satisfaction=[(member, saved.satisfaction) for saved, member in saved_scores],
+        team_satisfaction=schedule.team_satisfaction,
     )

@@ -62,6 +62,15 @@ class ShortfallPublic(BaseModel):
     missing: int = Field(ge=1, description="How many more staff members the slot needs.")
 
 
+class StaffSatisfactionPublic(BaseModel):
+    staff_member: ScheduleStaffMemberPublic
+    satisfaction: float | None = Field(
+        ge=0,
+        le=1,
+        description="Preferred slots granted ÷ min(preferred slots marked, weekly limit). Null: no preferred slots.",
+    )
+
+
 class SchedulePublic(BaseModel):
     """One restaurant's schedule for one week. Slots with no shortfall are fully covered."""
 
@@ -70,6 +79,10 @@ class SchedulePublic(BaseModel):
     shifts: list[ShiftPublic]
     assignments: list[AssignmentPublic]
     shortfalls: list[ShortfallPublic]
+    satisfaction: list[StaffSatisfactionPublic] = Field(description="Every staff member of the restaurant.")
+    team_satisfaction: float | None = Field(
+        ge=0, le=1, description="The average of the staff members who have a score. Null when nobody does."
+    )
 
 
 def get_solver() -> Solver:
@@ -91,6 +104,13 @@ def _to_public(data: ScheduleData) -> SchedulePublic:
             for assignment, staff_member in data.assignments
         ],
         shortfalls=[ShortfallPublic.model_validate(s, from_attributes=True) for s in data.shortfalls],
+        satisfaction=[
+            StaffSatisfactionPublic(
+                staff_member=ScheduleStaffMemberPublic.model_validate(member, from_attributes=True), satisfaction=score
+            )
+            for member, score in data.satisfaction
+        ],
+        team_satisfaction=data.team_satisfaction,
     )
 
 

@@ -347,6 +347,16 @@ export interface components {
             assignments: components["schemas"]["AssignmentPublic"][];
             /** Shortfalls */
             shortfalls: components["schemas"]["ShortfallPublic"][];
+            /**
+             * Satisfaction
+             * @description Every staff member of the restaurant.
+             */
+            satisfaction: components["schemas"]["StaffSatisfactionPublic"][];
+            /**
+             * Team Satisfaction
+             * @description The average of the staff members who have a score. Null when nobody does.
+             */
+            team_satisfaction: number | null;
         };
         /** ScheduleStaffMemberPublic */
         ScheduleStaffMemberPublic: {
@@ -421,6 +431,15 @@ export interface components {
             data: components["schemas"]["StaffMemberPublic"][];
             /** Count */
             count: number;
+        };
+        /** StaffSatisfactionPublic */
+        StaffSatisfactionPublic: {
+            staff_member: components["schemas"]["ScheduleStaffMemberPublic"];
+            /**
+             * Satisfaction
+             * @description Preferred slots granted ÷ min(preferred slots marked, weekly limit). Null: no preferred slots.
+             */
+            satisfaction: number | null;
         };
         /** StaffingNeedPublic */
         StaffingNeedPublic: {

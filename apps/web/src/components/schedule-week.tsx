@@ -4,6 +4,7 @@ import type { JSX } from "react";
 
 import { ErrorAlert } from "@/components/error-alert";
 import { GenerateScheduleForm } from "@/components/generate-schedule-form";
+import { ScheduleSatisfaction } from "@/components/schedule-satisfaction";
 import { type ScheduleUnavailableReason, fetchSchedule } from "@/lib/api/schedule";
 import { type ErrorCode, toAppError } from "@/lib/errors";
 import { STATION_LABELS, WEEKDAY_LABELS, toHourLabel } from "@/lib/labels";
@@ -50,6 +51,7 @@ export function ScheduleWeekView(props: ScheduleWeekViewProps): JSX.Element {
     <div className="flex flex-col gap-4">
       <GenerateScheduleForm weekStart={weekStart} hasSchedule />
       <ScheduleGrid schedule={props.schedule} />
+      <ScheduleSatisfaction schedule={props.schedule} />
     </div>
   );
 }

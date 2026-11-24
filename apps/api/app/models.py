@@ -156,6 +156,27 @@ class Schedule(SQLModel, table=True):
     restaurant_id: int = Field(foreign_key="restaurant.id", index=True)
     week_start: date
     generated_at: datetime = Field(sa_column=Column(UTCDateTime(), nullable=False))
+    # Saved when the schedule is generated, like each staff member's score: later availability edits do not move them.
+    team_satisfaction: float | None = None
+
+
+class StaffSatisfaction(SQLModel, table=True):
+    """One staff member's satisfaction with one schedule, as it was when generated. `satisfaction` None: no preferred
+    slots, so no score."""
+
+    __tablename__ = "staff_satisfaction"
+    __table_args__ = (
+        UniqueConstraint("schedule_id", "staff_member_id"),
+        CheckConstraint("satisfaction IS NULL OR (satisfaction >= 0 AND satisfaction <= 1)", name="satisfaction_range"),
+        ForeignKeyConstraint(["schedule_id", "restaurant_id"], ["schedule.id", "schedule.restaurant_id"]),
+        ForeignKeyConstraint(["staff_member_id", "restaurant_id"], ["staffmember.id", "staffmember.restaurant_id"]),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    restaurant_id: int = Field(foreign_key="restaurant.id", index=True)
+    schedule_id: int
+    staff_member_id: int
+    satisfaction: float | None = None
 
 
 class Assignment(SQLModel, table=True):
