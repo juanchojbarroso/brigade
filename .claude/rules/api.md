@@ -7,7 +7,7 @@ paths:
 
 Shared rules apply first; this file only adds stack-specific rules.
 
-Source: Python + FastAPI code standard. Full checklist: `docs/standards/fastapi-review-checklist.md`. Rule IDs in brackets.
+Rule IDs in brackets. Reasons, review-only checks and what was left out: `docs/standards/fastapi.md`.
 
 ## Python 3.12
 

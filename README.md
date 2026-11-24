@@ -78,6 +78,7 @@ With `DEMO_MODE` on, anyone who can reach the API can pick any seeded user. Tena
 
 - [`docs/product.md`](docs/product.md): the product brief, domain rules and tenancy checklist
 - [`GLOSSARY.md`](GLOSSARY.md): the vocabulary used in code, UI and docs
+- [`docs/standards/`](docs/standards/shared.md): why the rules exist, review checks, and known gaps
 - [`docs/deploy.md`](docs/deploy.md): free-tier deployment, step by step
 - [`docs/demo.md`](docs/demo.md): the 3-minute demo script
 - [`AGENTS.md`](AGENTS.md) and [`.claude/rules/`](.claude/rules): the rules AI agents follow in this repo

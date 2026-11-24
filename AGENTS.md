@@ -15,7 +15,7 @@ Design system: `DESIGN.md` (tokens, components, brutalist pass). Any UI work fol
 | `apps/mobile`         | Expo worker app (must run in Expo Go)                       | `.claude/rules/typescript.md`, `mobile.md` |
 | `packages/api-client` | TS client generated from OpenAPI, shared by web and mobile  | `.claude/rules/typescript.md`              |
 
-Each folder has a README with its planned stack. Rules in `.claude/rules/` load automatically (path-scoped) in Claude Code; other tools: read the matching file. `shared.md` applies to every path and comes first (human version: `docs/standards/shared.md`).
+Each folder has a README with its planned stack. Rules in `.claude/rules/` load automatically (path-scoped) in Claude Code; other tools: read the matching file. `shared.md` applies to every path and comes first (reasons and notes: `docs/standards/`).
 
 ## Contract-first
 
@@ -34,8 +34,7 @@ Each folder has a README with its planned stack. Rules in `.claude/rules/` load 
 ## Definition of done (every slice)
 
 - Tests for the new behaviour; `pnpm check` (format, typecheck, lint, tests and the web production build) passes for the apps that exist.
-- Matches the rules in `.claude/rules/` and the checklists in `docs/standards/` (Spanish; IDs `X-` shared, `RX-` React, `FA-` FastAPI, e.g. RX-ARC-02).
-- Re-check against the source code standards when touching standards.
+- Matches the rules in `.claude/rules/` and the review checks in `docs/standards/` (IDs `X-` shared, `RX-` React, `FA-` FastAPI, e.g. RX-ARC-02).
 - The PR description says what the slice does, how to try it and which decisions were taken.
 
 ## Commits

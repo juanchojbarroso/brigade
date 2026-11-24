@@ -9,7 +9,7 @@ paths:
 
 Shared rules apply first; this file only adds stack-specific rules.
 
-Source: React + Next.js code standard. Full checklist: `docs/standards/react-review-checklist.md`. Rule IDs in brackets.
+Rule IDs in brackets. Reasons, review-only checks and what was left out: `docs/standards/react.md`.
 
 ## Types
 

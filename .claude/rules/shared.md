@@ -1,6 +1,6 @@
 # Shared rules (api, web, mobile)
 
-These apply to every app. Stack files (`api.md`, `typescript.md`, `web.md`, `mobile.md`) only add stack-specific rules. Human version with per-stack notes: `docs/standards/shared.md`.
+These apply to every app. Stack files (`api.md`, `typescript.md`, `web.md`, `mobile.md`) only add stack-specific rules. Reasons, notes and known gaps: `docs/standards/shared.md`.
 
 IDs: `X-` shared · `RX-` React/Next · `FA-` FastAPI · `MB-` mobile (later). A stack rule that covers the same concept cites the X- rule ("implements X-ERR-01 via …") instead of defining its own.
 
