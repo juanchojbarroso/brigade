@@ -34,7 +34,7 @@ export type ScheduleStaffMemberPublic = components["schemas"]["ScheduleStaffMemb
 /** Every API error body: `{ error: { code, message, details? } }`. */
 export type ErrorResponse = components["schemas"]["ErrorResponse"];
 export * from "./errors";
-export { currentWeekStart } from "./week";
+export { addWeeks, currentWeekStart, formatWeekStart } from "./week";
 
 /** Reads the caller's token for each request (a cookie on web, SecureStore on mobile); none → no header. */
 export type GetToken = () => string | undefined | Promise<string | undefined>;

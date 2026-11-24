@@ -3,8 +3,6 @@ import { currentWeekStart as weekStartIn } from "@brigade/api-client";
 import { RESTAURANT_TIME_ZONE } from "@/lib/config";
 
 const MONDAY = 1; // `Date.getUTCDay()` of a Monday
-const DAYS_PER_WEEK = 7;
-const MS_PER_DAY = 86_400_000;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function toUtcDate(isoDate: string): Date {
@@ -26,24 +24,6 @@ export function parseWeekStart(value: string | string[] | undefined): string | u
   const date = toUtcDate(value);
   if (Number.isNaN(date.getTime()) || toIsoDate(date) !== value) return undefined;
   return date.getUTCDay() === MONDAY ? value : undefined;
-}
-
-/** The Monday `weeks` weeks after (or before, if negative) `weekStart`. */
-export function addWeeks(weekStart: string, weeks: number): string {
-  return toIsoDate(new Date(toUtcDate(weekStart).getTime() + weeks * DAYS_PER_WEEK * MS_PER_DAY));
-}
-
-// Only the UI formats dates (X-DATE-01). UTC, because a week start is a calendar date, not a moment.
-const WEEK_START_FORMAT = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-/** A week's Monday as a person reads it, e.g. `6 Jul 2026`. */
-export function formatWeekStart(weekStart: string): string {
-  return WEEK_START_FORMAT.format(toUtcDate(weekStart));
 }
 
 /** The schedule page of one week. */

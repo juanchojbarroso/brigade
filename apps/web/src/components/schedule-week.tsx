@@ -1,4 +1,9 @@
-import type { AssignmentPublic, SchedulePublic, ShortfallPublic } from "@brigade/api-client";
+import {
+  type AssignmentPublic,
+  type SchedulePublic,
+  type ShortfallPublic,
+  formatWeekStart,
+} from "@brigade/api-client";
 import { CalendarX, TriangleAlert } from "lucide-react";
 import type { JSX } from "react";
 
@@ -8,7 +13,7 @@ import { ScheduleSatisfaction } from "@/components/schedule-satisfaction";
 import { type ScheduleUnavailableReason, fetchSchedule } from "@/lib/api/schedule";
 import { type ErrorCode, toAppError } from "@/lib/errors";
 import { STATION_LABELS, WEEKDAY_LABELS, toHourLabel } from "@/lib/labels";
-import { formatWeekStart, scheduleHref } from "@/lib/week";
+import { scheduleHref } from "@/lib/week";
 
 const UNAVAILABLE_MESSAGES: Record<ScheduleUnavailableReason, string> = {
   not_signed_in: "Pick a demo user to see the schedule.",

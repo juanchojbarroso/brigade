@@ -1,11 +1,17 @@
+import { Feather } from "@expo/vector-icons";
 import type { ReactElement } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { BORDER_WIDTH, FONT_FAMILY, FONT_SIZES, MIN_TOUCH_TARGET, SPACING, usePalette } from "@/lib/theme";
 
-type AppButtonProps = { label: string; onPress: () => void; isDisabled?: boolean };
+type AppButtonProps = {
+  label: string;
+  onPress: () => void;
+  isDisabled?: boolean;
+  icon?: "chevron-left" | "chevron-right"; // decorative: the label already says what the button does
+};
 
-export function AppButton({ label, onPress, isDisabled = false }: AppButtonProps): ReactElement {
+export function AppButton({ label, onPress, isDisabled = false, icon }: AppButtonProps): ReactElement {
   const palette = usePalette();
   return (
     <Pressable
@@ -23,11 +29,16 @@ export function AppButton({ label, onPress, isDisabled = false }: AppButtonProps
         },
       ]}
     >
-      {({ pressed }) => (
-        <Text style={[styles.label, { color: pressed ? palette.primaryForeground : palette.foreground }]}>
-          {label}
-        </Text>
-      )}
+      {({ pressed }) => {
+        const color = pressed ? palette.primaryForeground : palette.foreground;
+        return (
+          <View style={styles.content}>
+            {icon === "chevron-left" && <Feather name={icon} size={FONT_SIZES.small} color={color} />}
+            <Text style={[styles.label, { color }]}>{label}</Text>
+            {icon === "chevron-right" && <Feather name={icon} size={FONT_SIZES.small} color={color} />}
+          </View>
+        );
+      }}
     </Pressable>
   );
 }
@@ -40,6 +51,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.double,
     borderWidth: BORDER_WIDTH,
   },
+  content: { flexDirection: "row", alignItems: "center", gap: SPACING.half },
   label: {
     fontFamily: FONT_FAMILY,
     fontSize: FONT_SIZES.small,

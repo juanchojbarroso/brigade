@@ -1,6 +1,7 @@
+import { addWeeks, formatWeekStart } from "@brigade/api-client";
 import { describe, expect, it } from "vitest";
 
-import { addWeeks, currentWeekStart, formatWeekStart, parseWeekStart, scheduleHref } from "./week";
+import { currentWeekStart, parseWeekStart, scheduleHref } from "./week";
 
 describe("currentWeekStart", () => {
   it("is the Monday of the week the moment falls in", () => {

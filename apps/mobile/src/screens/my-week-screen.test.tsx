@@ -1,6 +1,6 @@
 import type { MySchedulePublic } from "@brigade/api-client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { AppState, type AppStateStatus } from "react-native";
 
@@ -36,7 +36,11 @@ function answerWithError(status: number, code: string): void {
   });
 }
 
-async function renderScreen(ui: ReactElement = <MyWeekScreen />): Promise<void> {
+const NOW = new Date("2026-07-08T12:00:00Z"); // a Wednesday: this week starts on Monday 6 July
+
+async function renderScreen(
+  ui: ReactElement = <MyWeekScreen weekOffset={0} onWeekOffsetChange={jest.fn()} />,
+): Promise<void> {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   await render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
@@ -154,5 +158,121 @@ describe("MyWeekScreen", () => {
         params: { path: { week_start: "2026-07-13" } },
       }),
     );
+  });
+
+  describe("week navigation", () => {
+    beforeEach(() => {
+      jest.useFakeTimers({ now: NOW, doNotFake: ["nextTick", "setImmediate"] });
+    });
+
+    it("says which week I am looking at, in the format of the web", async () => {
+      // Arrange
+      answerWith(200, makeSchedule());
+
+      // Act
+      await renderScreen();
+
+      // Assert
+      expect(screen.getByText("Week of 6 Jul 2026")).toBeTruthy();
+    });
+
+    it("shows and asks for the week I moved to", async () => {
+      // Arrange
+      answerWith(200, makeSchedule());
+
+      // Act
+      await renderScreen(<MyWeekScreen weekOffset={1} onWeekOffsetChange={jest.fn()} />);
+
+      // Assert
+      expect(screen.getByText("Week of 13 Jul 2026")).toBeTruthy();
+      await waitFor(() =>
+        expect(mockGet.mock.calls.at(-1)?.[1]).toMatchObject({
+          params: { path: { week_start: "2026-07-13" } },
+        }),
+      );
+    });
+
+    it("asks to move one week forward or back", async () => {
+      // Arrange
+      answerWith(200, makeSchedule());
+      const onWeekOffsetChange = jest.fn();
+      await renderScreen(<MyWeekScreen weekOffset={0} onWeekOffsetChange={onWeekOffsetChange} />);
+
+      // Act
+      await fireEvent.press(screen.getByRole("button", { name: "Next week" }));
+      await fireEvent.press(screen.getByRole("button", { name: "Previous week" }));
+
+      // Assert
+      expect(onWeekOffsetChange.mock.calls).toEqual([[1], [-1]]);
+    });
+
+    it("offers no way back to this week while I am already on it", async () => {
+      // Arrange
+      answerWith(200, makeSchedule());
+
+      // Act
+      await renderScreen();
+
+      // Assert
+      expect(screen.queryByRole("button", { name: "This week" })).toBeNull();
+    });
+
+    it("takes me back to this week from another one", async () => {
+      // Arrange
+      answerWith(200, makeSchedule());
+      const onWeekOffsetChange = jest.fn();
+      await renderScreen(<MyWeekScreen weekOffset={2} onWeekOffsetChange={onWeekOffsetChange} />);
+
+      // Act
+      await fireEvent.press(screen.getByRole("button", { name: "This week" }));
+
+      // Assert
+      expect(onWeekOffsetChange).toHaveBeenCalledWith(0);
+    });
+
+    it("says there is no schedule yet for a week the manager has not generated, and keeps the navigation", async () => {
+      // Arrange
+      answerWithError(404, "not_found");
+
+      // Act
+      await renderScreen(<MyWeekScreen weekOffset={1} onWeekOffsetChange={jest.fn()} />);
+
+      // Assert
+      expect(await screen.findByText("No schedule for this week yet.")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Previous week" })).toBeTruthy();
+    });
+
+    it("reloads the week I am looking at when I pull to refresh", async () => {
+      // Arrange
+      answerWith(200, makeSchedule());
+      await renderScreen(<MyWeekScreen weekOffset={1} onWeekOffsetChange={jest.fn()} />);
+      await screen.findByText("Monday");
+      mockGet.mockClear();
+
+      // Act
+      const user = userEvent.setup();
+      await user.pullToRefresh(screen.root!);
+
+      // Assert
+      await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(1));
+      expect(mockGet.mock.calls[0]?.[1]).toMatchObject({ params: { path: { week_start: "2026-07-13" } } });
+    });
+
+    it("retries the week I am looking at, not this one", async () => {
+      // Arrange
+      answerWithError(500, "internal_error");
+      await renderScreen(<MyWeekScreen weekOffset={1} onWeekOffsetChange={jest.fn()} />);
+      await screen.findByText("Something went wrong on our side.");
+      answerWith(200, makeSchedule());
+
+      // Act
+      await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+
+      // Assert
+      expect(await screen.findByText("Monday")).toBeTruthy();
+      expect(mockGet.mock.calls.at(-1)?.[1]).toMatchObject({
+        params: { path: { week_start: "2026-07-13" } },
+      });
+    });
   });
 });

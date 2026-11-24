@@ -1,8 +1,9 @@
+import { addWeeks, formatWeekStart } from "@brigade/api-client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { JSX } from "react";
 
-import { addWeeks, formatWeekStart, scheduleHref } from "@/lib/week";
+import { scheduleHref } from "@/lib/week";
 
 const LINK_CLASSES =
   "border-border hover:bg-primary hover:text-primary-foreground flex h-9 items-center gap-1 border-2 px-3 font-semibold uppercase";

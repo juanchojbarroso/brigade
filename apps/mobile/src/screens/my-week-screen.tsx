@@ -1,4 +1,4 @@
-import type { MySchedulePublic } from "@brigade/api-client";
+import { type MySchedulePublic, addWeeks } from "@brigade/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactElement, useEffect, useState } from "react";
 import {
@@ -13,15 +13,22 @@ import {
 
 import { AssignmentList } from "@/components/assignment-list";
 import { ErrorState } from "@/components/error-state";
+import { WeekNav } from "@/components/week-nav";
 import { scheduleQueries } from "@/lib/api/my-schedule";
 import { type ErrorCode, toAppError } from "@/lib/errors";
 import { FONT_FAMILY, FONT_SIZES, SPACING, usePalette } from "@/lib/theme";
 import { currentWeekStart } from "@/lib/week";
 
-/** The signed-in worker's own shifts of the current week. Composes only: the data comes from the query. */
-export function MyWeekScreen(): ReactElement {
+type MyWeekScreenProps = {
+  weekOffset: number; // weeks from the current one; the app shell owns it, so it survives a tab switch
+  onWeekOffsetChange: (weekOffset: number) => void;
+};
+
+/** The signed-in worker's own shifts of one week. Composes only: the data comes from the query. */
+export function MyWeekScreen({ weekOffset, onWeekOffsetChange }: MyWeekScreenProps): ReactElement {
   const palette = usePalette();
-  const weekStart = useCurrentWeekStart();
+  const currentWeek = useCurrentWeekStart();
+  const weekStart = addWeeks(currentWeek, weekOffset);
   const { data, error, isPending, isRefetching, refetch } = useQuery(scheduleQueries.week(weekStart));
 
   return (
@@ -33,6 +40,13 @@ export function MyWeekScreen(): ReactElement {
       <Text accessibilityRole="header" style={[styles.title, { color: palette.foreground }]}>
         My week
       </Text>
+      <WeekNav
+        weekStart={weekStart}
+        isCurrentWeek={weekOffset === 0}
+        onPrevious={() => onWeekOffsetChange(weekOffset - 1)}
+        onNext={() => onWeekOffsetChange(weekOffset + 1)}
+        onThisWeek={() => onWeekOffsetChange(0)}
+      />
       <Body
         isPending={isPending}
         errorCode={error ? toAppError(error).code : undefined}

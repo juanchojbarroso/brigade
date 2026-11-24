@@ -20,6 +20,7 @@ export default function App(): ReactElement {
   const palette = usePalette();
   const [signIn, setSignIn] = useState<SignInState>("loading");
   const [tab, setTab] = useState<Tab>("availability");
+  const [weekOffset, setWeekOffset] = useState(0); // weeks from the current one, for "My assignments"
 
   useEffect(() => {
     void readToken().then((token) => setSignIn(token ? "signed_in" : "signed_out"));
@@ -30,6 +31,7 @@ export default function App(): ReactElement {
     queryClient.clear(); // the next worker must never see the previous one's cached schedule
     setSignIn("signed_out");
     setTab("availability");
+    setWeekOffset(0);
   }
 
   return (
@@ -42,7 +44,7 @@ export default function App(): ReactElement {
               <AvailabilityScreen />
             </View>
             <View style={{ flex: 1, display: tab === "my_week" ? "flex" : "none" }}>
-              <MyWeekScreen />
+              <MyWeekScreen weekOffset={weekOffset} onWeekOffsetChange={setWeekOffset} />
             </View>
             <View style={{ flex: 1, display: tab === "profile" ? "flex" : "none" }}>
               <ProfileScreen onSwitchUser={() => void handleSwitchUser()} />

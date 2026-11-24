@@ -23,8 +23,27 @@ jest.mock("@/screens/user-switcher-screen", () => {
   };
 });
 jest.mock("@/screens/my-week-screen", () => {
-  const { Text: T } = jest.requireActual("react-native");
-  return { MyWeekScreen: () => <T>my week screen</T> };
+  const { Pressable, Text: T, View } = jest.requireActual("react-native");
+  return {
+    MyWeekScreen: ({
+      weekOffset,
+      onWeekOffsetChange,
+    }: {
+      weekOffset: number;
+      onWeekOffsetChange: (weekOffset: number) => void;
+    }) => (
+      <View>
+        <T>{`my week screen, ${weekOffset} weeks from now`}</T>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Next week"
+          onPress={() => onWeekOffsetChange(weekOffset + 1)}
+        >
+          <T>next</T>
+        </Pressable>
+      </View>
+    ),
+  };
 });
 jest.mock("@/screens/profile-screen", () => {
   const { Pressable, Text: T } = jest.requireActual("react-native");
@@ -64,7 +83,7 @@ describe("App", () => {
     await fireEvent.press(screen.getByRole("tab", { name: "My assignments" }));
 
     // Assert
-    expect(screen.getByText("my week screen")).toBeTruthy();
+    expect(screen.getByText("my week screen, 0 weeks from now")).toBeTruthy();
     expect(screen.queryByText("availability screen")).toBeNull();
   });
 
@@ -96,5 +115,37 @@ describe("App", () => {
     // Assert
     expect(tab).toBeTruthy();
     await waitFor(() => expect(mockClearToken).toHaveBeenCalledTimes(1));
+  });
+
+  it("keeps the week I chose when I move between tabs", async () => {
+    // Arrange
+    mockReadToken.mockResolvedValue("token");
+    await render(<App />);
+    await fireEvent.press(await screen.findByRole("tab", { name: "My assignments" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Next week" }));
+
+    // Act
+    await fireEvent.press(screen.getByRole("tab", { name: "Profile" }));
+    await fireEvent.press(screen.getByRole("tab", { name: "My assignments" }));
+
+    // Assert
+    expect(screen.getByText("my week screen, 1 weeks from now")).toBeTruthy();
+  });
+
+  it("starts the next worker on the current week after I switch user", async () => {
+    // Arrange
+    mockReadToken.mockResolvedValue("token");
+    await render(<App />);
+    await fireEvent.press(await screen.findByRole("tab", { name: "My assignments" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Next week" }));
+    await fireEvent.press(screen.getByRole("tab", { name: "Profile" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Switch user" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Pick a worker" }));
+
+    // Act
+    await fireEvent.press(await screen.findByRole("tab", { name: "My assignments" }));
+
+    // Assert
+    expect(screen.getByText("my week screen, 0 weeks from now")).toBeTruthy();
   });
 });
