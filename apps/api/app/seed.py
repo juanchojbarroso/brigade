@@ -8,6 +8,7 @@ from datetime import UTC, datetime, time, timedelta
 from sqlalchemy import Engine, insert
 from sqlmodel import Session, SQLModel
 
+from app.domain.availability import Availability
 from app.domain.demand import (
     DEMAND_WINDOW_WEEKS,
     RESTAURANT_TIME_ZONE,
@@ -17,7 +18,17 @@ from app.domain.demand import (
     Weekday,
     demand_window_start,
 )
-from app.models import Restaurant, Role, Shift, StaffMember, Station, StationCapacity, User, VisitorEvent
+from app.models import (
+    Restaurant,
+    Role,
+    Shift,
+    StaffAvailability,
+    StaffMember,
+    Station,
+    StationCapacity,
+    User,
+    VisitorEvent,
+)
 
 DEMO_TOKEN_BYTES = 24
 
@@ -56,6 +67,15 @@ SHIFTS = [("lunch", 11, 16), ("dinner", 17, 23)]
 STATION_CAPACITIES: dict[str, dict[Station, tuple[int, int]]] = {
     "Mercado Lunch Bar": {Station.kitchen: (70, 4), Station.floor: (90, 4)},
     "Noche Bistro": {Station.kitchen: (80, 4), Station.floor: (100, 4)},
+}
+
+# Availability is seeded for every staff member and slot (workers edit their own later). A fixed random seed, separate
+# from the visitor events, so every demo shows the same schedule and the heatmap does not move.
+AVAILABILITY_RANDOM_SEED = 11
+AVAILABILITY_SHARES: dict[Availability, float] = {
+    Availability.preferred: 0.25,
+    Availability.available: 0.50,
+    Availability.unavailable: 0.25,
 }
 
 # Simulated visitor events fill the demand window; a fixed random seed so every demo shows the same heatmap.
@@ -168,16 +188,18 @@ def seed(engine: Engine, now: datetime | None = None) -> None:
     SQLModel.metadata.drop_all(engine)
     SQLModel.metadata.create_all(engine)
     rng = random.Random(VISITOR_EVENT_RANDOM_SEED)
+    availability_rng = random.Random(AVAILABILITY_RANDOM_SEED)
     now = now or datetime.now(UTC)
     with Session(engine) as session:
         for restaurant_name, manager, workers in SEED:
             restaurant = Restaurant(name=restaurant_name)
             session.add(restaurant)
             session.flush()  # assigns restaurant.id
-            session.add_all(
+            shifts = [
                 Shift(name=name, start_hour=start, end_hour=end, restaurant_id=restaurant.id)
                 for name, start, end in SHIFTS
-            )
+            ]
+            session.add_all(shifts)
             session.add_all(
                 StationCapacity(restaurant_id=restaurant.id, station=station, capacity=capacity, staffing_need_cap=cap)
                 for station, (capacity, cap) in STATION_CAPACITIES[restaurant_name].items()
@@ -187,7 +209,21 @@ def seed(engine: Engine, now: datetime | None = None) -> None:
                 for name, station, limit in TEAMS[restaurant_name]
             }
             session.add_all(staff.values())
-            session.flush()  # assigns staff member ids
+            session.flush()  # assigns staff member ids (and shift ids)
+            statuses = list(AVAILABILITY_SHARES)
+            shares = list(AVAILABILITY_SHARES.values())
+            session.add_all(
+                StaffAvailability(
+                    restaurant_id=restaurant.id,
+                    staff_member_id=staff_member.id,
+                    weekday=weekday,
+                    shift_id=shift.id,
+                    status=availability_rng.choices(statuses, shares)[0],
+                )
+                for staff_member in staff.values()
+                for weekday in Weekday
+                for shift in shifts
+            )
             people = [(manager, Role.manager, None)] + [(w, Role.worker, staff[w].id) for w in workers]
             session.add_all(
                 User(

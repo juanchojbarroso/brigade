@@ -20,6 +20,10 @@ export type DemandCellPublic = components["schemas"]["DemandCellPublic"];
 export type DemandLevelPublic = components["schemas"]["DemandLevelPublic"];
 export type StaffingNeedPublic = components["schemas"]["StaffingNeedPublic"];
 export type SlotStaffingNeedPublic = components["schemas"]["SlotStaffingNeedPublic"];
+export type SchedulePublic = components["schemas"]["SchedulePublic"];
+export type AssignmentPublic = components["schemas"]["AssignmentPublic"];
+export type ShortfallPublic = components["schemas"]["ShortfallPublic"];
+export type ScheduleStaffMemberPublic = components["schemas"]["ScheduleStaffMemberPublic"];
 /** Every API error body: `{ error: { code, message, details? } }`. */
 export type ErrorResponse = components["schemas"]["ErrorResponse"];
 /** The API's closed list of error codes. Clients map each one to their own user message. */

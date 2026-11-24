@@ -17,4 +17,13 @@ describe("AppHeader", () => {
     expect(screen.getByRole("link", { name: "Team" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Home" }).hasAttribute("aria-current")).toBe(false);
   });
+
+  it("links to the schedule page and marks it when it is the current one", () => {
+    // Act
+    render(<AppHeader current="schedule" />);
+
+    // Assert
+    expect(screen.getByRole("link", { name: "Schedule" }).getAttribute("href")).toBe("/schedule");
+    expect(screen.getByRole("link", { name: "Schedule" }).getAttribute("aria-current")).toBe("page");
+  });
 });

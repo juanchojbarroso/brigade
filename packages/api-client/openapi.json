@@ -418,10 +418,178 @@
           }
         ]
       }
+    },
+    "/schedules": {
+      "post": {
+        "tags": [
+          "schedule"
+        ],
+        "summary": "Generate Schedule",
+        "description": "Solve the week for the caller's restaurant. Generating again replaces that week's schedule. Manager only.",
+        "operationId": "generate_schedule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateScheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulePublic"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error: the envelope, with a code from `ErrorCode`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid token (`unauthenticated`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller is not a manager (`forbidden`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/schedules/{week_start}": {
+      "get": {
+        "tags": [
+          "schedule"
+        ],
+        "summary": "Get Schedule",
+        "description": "The caller's restaurant's schedule of the week that starts on `week_start` (a Monday). Manager only.",
+        "operationId": "get_schedule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "week_start",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Week Start"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulePublic"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error: the envelope, with a code from `ErrorCode`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid token (`unauthenticated`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller is not a manager (`forbidden`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The caller's restaurant has no schedule for that week",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AssignmentPublic": {
+        "properties": {
+          "weekday": {
+            "$ref": "#/components/schemas/Weekday"
+          },
+          "shift_id": {
+            "type": "integer",
+            "title": "Shift Id"
+          },
+          "staff_member": {
+            "$ref": "#/components/schemas/ScheduleStaffMemberPublic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "shift_id",
+          "staff_member"
+        ],
+        "title": "AssignmentPublic",
+        "description": "One staff member placed in one slot, at their own station."
+      },
       "DemandCellPublic": {
         "properties": {
           "hour": {
@@ -673,6 +841,23 @@
         ],
         "title": "ErrorResponse"
       },
+      "GenerateScheduleRequest": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start",
+            "description": "The Monday of the week."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week_start"
+        ],
+        "title": "GenerateScheduleRequest",
+        "description": "The tenant comes from the token: any other field, `restaurant_id` included, is a 422."
+      },
       "HealthStatus": {
         "properties": {
           "status": {
@@ -694,6 +879,73 @@
           "worker"
         ],
         "title": "Role"
+      },
+      "SchedulePublic": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "shifts": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftPublic"
+            },
+            "type": "array",
+            "title": "Shifts"
+          },
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentPublic"
+            },
+            "type": "array",
+            "title": "Assignments"
+          },
+          "shortfalls": {
+            "items": {
+              "$ref": "#/components/schemas/ShortfallPublic"
+            },
+            "type": "array",
+            "title": "Shortfalls"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week_start",
+          "generated_at",
+          "shifts",
+          "assignments",
+          "shortfalls"
+        ],
+        "title": "SchedulePublic",
+        "description": "One restaurant's schedule for one week. Slots with no shortfall are fully covered."
+      },
+      "ScheduleStaffMemberPublic": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "station": {
+            "$ref": "#/components/schemas/Station"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "station"
+        ],
+        "title": "ScheduleStaffMemberPublic"
       },
       "ShiftPublic": {
         "properties": {
@@ -743,6 +995,35 @@
           "count"
         ],
         "title": "ShiftsPublic"
+      },
+      "ShortfallPublic": {
+        "properties": {
+          "weekday": {
+            "$ref": "#/components/schemas/Weekday"
+          },
+          "shift_id": {
+            "type": "integer",
+            "title": "Shift Id"
+          },
+          "station": {
+            "$ref": "#/components/schemas/Station"
+          },
+          "missing": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Missing",
+            "description": "How many more staff members the slot needs."
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "shift_id",
+          "station",
+          "missing"
+        ],
+        "title": "ShortfallPublic",
+        "description": "Staffing need the schedule could not cover in one slot and station."
       },
       "SlotStaffingNeedPublic": {
         "properties": {

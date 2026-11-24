@@ -6,6 +6,7 @@ import { DemoUserSwitcher, DemoUserSwitcherSkeleton } from "@/components/demo-us
 const NAV_ITEMS = [
   { page: "home", href: "/", label: "Home" },
   { page: "team", href: "/team", label: "Team" },
+  { page: "schedule", href: "/schedule", label: "Schedule" },
 ] as const;
 
 export type AppPage = (typeof NAV_ITEMS)[number]["page"];

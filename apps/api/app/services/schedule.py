@@ -1,0 +1,153 @@
+"""Builds, checks, saves and loads a restaurant's schedule. Everything is scoped to one restaurant."""
+
+import logging
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date, datetime
+
+from sqlmodel import Session, col, delete, select
+
+from app.domain.availability import Availability
+from app.domain.demand import Weekday, demand_by_weekday_and_hour
+from app.domain.scheduling import SlotInput, SolverResult, StaffInput
+from app.domain.staffing import staffing_needs
+from app.errors import InternalError
+from app.models import Assignment, Schedule, ScheduleShortfall, Shift, StaffAvailability, StaffMember, Station
+from app.services.demand import visitor_events_for_restaurant
+from app.services.staffing import shifts_for_restaurant, station_rules_for_restaurant
+
+logger = logging.getLogger(__name__)
+
+# What the solver is: staff, slots and availability in, a schedule out. A parameter so a test can swap it.
+Solver = Callable[
+    [Sequence[StaffInput], Sequence[SlotInput], Mapping[tuple[int, Weekday, int], Availability]], SolverResult
+]
+
+
+@dataclass(frozen=True)
+class ScheduleData:
+    schedule: Schedule
+    shifts: list[Shift]
+    assignments: list[tuple[Assignment, StaffMember]]
+    shortfalls: list[ScheduleShortfall]
+
+
+def replace_schedule(
+    session: Session, restaurant_id: int, week_start: date, now: datetime, solver: Solver
+) -> ScheduleData:
+    """Solve the week for this restaurant and save the result in place of any earlier schedule of that week.
+
+    Tenant isolation: every input is loaded for `restaurant_id` only, and the solver output is checked before anything
+    is written; a bad output is logged and raised, and nothing is saved.
+    """
+    staff_members = session.exec(select(StaffMember).where(StaffMember.restaurant_id == restaurant_id)).all()
+    staff = [StaffInput(id=m.id, station=m.station.value, weekly_limit=m.weekly_limit) for m in staff_members if m.id]
+    shifts = shifts_for_restaurant(session, restaurant_id)
+    events = visitor_events_for_restaurant(session, restaurant_id, now)
+    slots = [
+        SlotInput(weekday=n.weekday, shift_id=n.shift.id, station=n.station, staffing_need=n.staffing_need)
+        for n in staffing_needs(
+            demand_by_weekday_and_hour(events), shifts, station_rules_for_restaurant(session, restaurant_id)
+        )
+    ]
+    availability = {
+        (row.staff_member_id, row.weekday, row.shift_id): row.status
+        for row in session.exec(select(StaffAvailability).where(StaffAvailability.restaurant_id == restaurant_id))
+    }
+
+    result = solver(staff, slots, availability)
+    _check_solver_output(result, restaurant_id, {m.id for m in staff}, {s.id for s in shifts})
+
+    existing = session.exec(
+        select(Schedule).where(Schedule.restaurant_id == restaurant_id, Schedule.week_start == week_start)
+    ).first()
+    if existing is not None:
+        for table in (Assignment, ScheduleShortfall):
+            session.exec(delete(table).where(col(table.schedule_id) == existing.id))  # type: ignore[attr-defined]
+        session.delete(existing)
+        session.flush()
+    schedule = Schedule(restaurant_id=restaurant_id, week_start=week_start, generated_at=now)
+    session.add(schedule)
+    session.flush()  # assigns schedule.id
+    assert schedule.id is not None
+    session.add_all(
+        Assignment(
+            restaurant_id=restaurant_id,
+            schedule_id=schedule.id,
+            staff_member_id=a.staff_member_id,
+            shift_id=a.shift_id,
+            weekday=a.weekday,
+        )
+        for a in result.assignments
+    )
+    session.add_all(
+        ScheduleShortfall(
+            restaurant_id=restaurant_id,
+            schedule_id=schedule.id,
+            weekday=s.weekday,
+            shift_id=s.shift_id,
+            station=Station(s.station),
+            missing=s.missing,
+        )
+        for s in result.shortfalls
+    )
+    session.commit()
+    return _load(session, schedule)
+
+
+def _check_solver_output(result: SolverResult, restaurant_id: int, staff_ids: set[int], shift_ids: set[int]) -> None:
+    """Every assignment and shortfall must point at this restaurant's own staff members and shifts (tenant isolation
+    checklist, point 4): otherwise fail loudly, never save."""
+    foreign_staff = {a.staff_member_id for a in result.assignments} - staff_ids
+    foreign_shifts = {a.shift_id for a in result.assignments} | {s.shift_id for s in result.shortfalls}
+    foreign_shifts -= shift_ids
+    if foreign_staff or foreign_shifts:
+        # Ids only, no names: they are enough to find the bug and carry no personal data.
+        logger.error(
+            "solver output references another restaurant's data, nothing saved",
+            extra={
+                "restaurant_id": restaurant_id,
+                "foreign_staff_member_ids": sorted(foreign_staff),
+                "foreign_shift_ids": sorted(foreign_shifts),
+            },
+        )
+        raise InternalError()
+
+
+def load_schedule(session: Session, restaurant_id: int, week_start: date) -> ScheduleData | None:
+    """The restaurant's schedule of that week, or None. Another restaurant's schedule is never found."""
+    schedule = session.exec(
+        select(Schedule).where(Schedule.restaurant_id == restaurant_id, Schedule.week_start == week_start)
+    ).first()
+    return None if schedule is None else _load(session, schedule)
+
+
+def _load(session: Session, schedule: Schedule) -> ScheduleData:
+    """The rows of one schedule, every query also filtered by the schedule's own restaurant."""
+    restaurant_id = schedule.restaurant_id
+    weekdays = list(Weekday)
+    rows = session.exec(
+        select(Assignment, StaffMember)
+        .join(StaffMember, col(StaffMember.id) == col(Assignment.staff_member_id))
+        .where(
+            Assignment.schedule_id == schedule.id,
+            Assignment.restaurant_id == restaurant_id,
+            StaffMember.restaurant_id == restaurant_id,
+        )
+    ).all()
+    shortfalls = session.exec(
+        select(ScheduleShortfall).where(
+            ScheduleShortfall.schedule_id == schedule.id, ScheduleShortfall.restaurant_id == restaurant_id
+        )
+    ).all()
+    shifts = session.exec(
+        select(Shift).where(Shift.restaurant_id == restaurant_id).order_by(col(Shift.start_hour))
+    ).all()
+    return ScheduleData(
+        schedule=schedule,
+        shifts=list(shifts),
+        assignments=sorted(rows, key=lambda r: (weekdays.index(r[0].weekday), r[0].shift_id, r[1].id or 0)),
+        shortfalls=sorted(
+            shortfalls, key=lambda s: (weekdays.index(s.weekday), s.shift_id, list(Station).index(s.station))
+        ),
+    )

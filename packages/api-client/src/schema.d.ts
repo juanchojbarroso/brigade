@@ -149,10 +149,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Schedule
+         * @description Solve the week for the caller's restaurant. Generating again replaces that week's schedule. Manager only.
+         */
+        post: operations["generate_schedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/schedules/{week_start}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Schedule
+         * @description The caller's restaurant's schedule of the week that starts on `week_start` (a Monday). Manager only.
+         */
+        get: operations["get_schedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AssignmentPublic
+         * @description One staff member placed in one slot, at their own station.
+         */
+        AssignmentPublic: {
+            weekday: components["schemas"]["Weekday"];
+            /** Shift Id */
+            shift_id: number;
+            staff_member: components["schemas"]["ScheduleStaffMemberPublic"];
+        };
         /** DemandCellPublic */
         DemandCellPublic: {
             /** Hour */
@@ -251,6 +301,18 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
         };
+        /**
+         * GenerateScheduleRequest
+         * @description The tenant comes from the token: any other field, `restaurant_id` included, is a 422.
+         */
+        GenerateScheduleRequest: {
+            /**
+             * Week Start
+             * Format: date
+             * @description The Monday of the week.
+             */
+            week_start: string;
+        };
         /** HealthStatus */
         HealthStatus: {
             /**
@@ -264,6 +326,36 @@ export interface components {
          * @enum {string}
          */
         Role: "manager" | "worker";
+        /**
+         * SchedulePublic
+         * @description One restaurant's schedule for one week. Slots with no shortfall are fully covered.
+         */
+        SchedulePublic: {
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Shifts */
+            shifts: components["schemas"]["ShiftPublic"][];
+            /** Assignments */
+            assignments: components["schemas"]["AssignmentPublic"][];
+            /** Shortfalls */
+            shortfalls: components["schemas"]["ShortfallPublic"][];
+        };
+        /** ScheduleStaffMemberPublic */
+        ScheduleStaffMemberPublic: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            station: components["schemas"]["Station"];
+        };
         /** ShiftPublic */
         ShiftPublic: {
             /** Id */
@@ -281,6 +373,21 @@ export interface components {
             data: components["schemas"]["ShiftPublic"][];
             /** Count */
             count: number;
+        };
+        /**
+         * ShortfallPublic
+         * @description Staffing need the schedule could not cover in one slot and station.
+         */
+        ShortfallPublic: {
+            weekday: components["schemas"]["Weekday"];
+            /** Shift Id */
+            shift_id: number;
+            station: components["schemas"]["Station"];
+            /**
+             * Missing
+             * @description How many more staff members the slot needs.
+             */
+            missing: number;
         };
         /** SlotStaffingNeedPublic */
         SlotStaffingNeedPublic: {
@@ -688,6 +795,115 @@ export interface operations {
             };
             /** @description The caller is not a manager (`forbidden`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error: the envelope, with a code from `ErrorCode` */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    generate_schedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateScheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchedulePublic"];
+                };
+            };
+            /** @description No valid token (`unauthenticated`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not a manager (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error: the envelope, with a code from `ErrorCode` */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_schedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchedulePublic"];
+                };
+            };
+            /** @description No valid token (`unauthenticated`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not a manager (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller's restaurant has no schedule for that week */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

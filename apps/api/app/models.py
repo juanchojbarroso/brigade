@@ -1,12 +1,13 @@
 """DB tables. Never returned from endpoints directly: routes map them to schemas [FA-DB-01]."""
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 
 from sqlalchemy import CheckConstraint, Column, DateTime, Dialect, ForeignKeyConstraint, TypeDecorator, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
-from app.domain.demand import VisitorEventKind
+from app.domain.availability import Availability
+from app.domain.demand import VisitorEventKind, Weekday
 
 
 class UTCDateTime(TypeDecorator[datetime]):
@@ -65,6 +66,8 @@ class Shift(SQLModel, table=True):
     """A named time block the restaurant runs, e.g. lunch 11–16. Hours are local, 0–24."""
 
     __table_args__ = (
+        # Target of the composite foreign keys of availability and schedules, so they cannot cross restaurants.
+        UniqueConstraint("id", "restaurant_id"),
         CheckConstraint("0 <= start_hour AND start_hour < end_hour AND end_hour <= 24", name="shift_hours"),
     )
 
@@ -120,3 +123,74 @@ class VisitorEvent(SQLModel, table=True):
     restaurant_id: int = Field(foreign_key="restaurant.id", index=True)
     kind: VisitorEventKind
     occurred_at: datetime = Field(sa_column=Column(UTCDateTime(), nullable=False))
+
+
+class StaffAvailability(SQLModel, table=True):
+    """A staff member's standing answer for one slot (weekday and shift). A missing row means unavailable."""
+
+    __tablename__ = "staff_availability"
+    __table_args__ = (
+        UniqueConstraint("staff_member_id", "weekday", "shift_id"),
+        # Composite: the staff member and the shift must both belong to `restaurant_id`.
+        ForeignKeyConstraint(["staff_member_id", "restaurant_id"], ["staffmember.id", "staffmember.restaurant_id"]),
+        ForeignKeyConstraint(["shift_id", "restaurant_id"], ["shift.id", "shift.restaurant_id"]),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    restaurant_id: int = Field(foreign_key="restaurant.id", index=True)
+    staff_member_id: int
+    weekday: Weekday
+    shift_id: int
+    status: Availability
+
+
+class Schedule(SQLModel, table=True):
+    """The assignments of one restaurant for one week (`week_start` is its Monday). One per restaurant and week."""
+
+    __table_args__ = (
+        UniqueConstraint("restaurant_id", "week_start"),
+        UniqueConstraint("id", "restaurant_id"),  # target of the composite foreign keys below
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    restaurant_id: int = Field(foreign_key="restaurant.id", index=True)
+    week_start: date
+    generated_at: datetime = Field(sa_column=Column(UTCDateTime(), nullable=False))
+
+
+class Assignment(SQLModel, table=True):
+    """One staff member placed in one slot. Staff member, shift and schedule all belong to `restaurant_id`."""
+
+    __table_args__ = (
+        UniqueConstraint("schedule_id", "staff_member_id", "weekday", "shift_id"),
+        ForeignKeyConstraint(["schedule_id", "restaurant_id"], ["schedule.id", "schedule.restaurant_id"]),
+        ForeignKeyConstraint(["staff_member_id", "restaurant_id"], ["staffmember.id", "staffmember.restaurant_id"]),
+        ForeignKeyConstraint(["shift_id", "restaurant_id"], ["shift.id", "shift.restaurant_id"]),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    restaurant_id: int = Field(foreign_key="restaurant.id", index=True)
+    schedule_id: int
+    staff_member_id: int
+    shift_id: int
+    weekday: Weekday
+
+
+class ScheduleShortfall(SQLModel, table=True):
+    """Staffing need a schedule could not cover in one slot and station, as the solver reported it."""
+
+    __tablename__ = "schedule_shortfall"
+    __table_args__ = (
+        UniqueConstraint("schedule_id", "weekday", "shift_id", "station"),
+        CheckConstraint("missing >= 1", name="shortfall_missing_positive"),
+        ForeignKeyConstraint(["schedule_id", "restaurant_id"], ["schedule.id", "schedule.restaurant_id"]),
+        ForeignKeyConstraint(["shift_id", "restaurant_id"], ["shift.id", "shift.restaurant_id"]),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    restaurant_id: int = Field(foreign_key="restaurant.id", index=True)
+    schedule_id: int
+    weekday: Weekday
+    shift_id: int
+    station: Station
+    missing: int

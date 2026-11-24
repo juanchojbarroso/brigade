@@ -8,7 +8,7 @@ from fastapi.routing import APIRoute
 from app.config import Settings, get_settings
 from app.db import make_engine
 from app.errors import DEFAULT_ERROR_RESPONSES, install_error_handlers
-from app.routes import demand, health, staffing, team, users
+from app.routes import demand, health, schedule, staffing, team, users
 from app.seed import seed
 
 
@@ -51,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(team.router)
     app.include_router(demand.router)
     app.include_router(staffing.router)
+    app.include_router(schedule.router)
     return app
 
 
