@@ -16,3 +16,14 @@ Rules: `.claude/rules/typescript.md` + `.claude/rules/mobile.md`. Talks to the A
 ## Test
 
 `pnpm --filter mobile test` (jest-expo + React Native Testing Library, with the API client mocked).
+
+## Publish for the demo (EAS Update, free plan)
+
+Expo Go opens the published JS bundle from a QR code, against the deployed API. No store build, no paid service.
+
+1. One time: `npx eas-cli login`, then in `apps/mobile` run `npx eas-cli init` and `npx eas-cli update:configure`. They write `extra.eas.projectId` and `updates.url` into `app.json`; commit that.
+2. Publish, with the deployed API baked in (`EXPO_PUBLIC_*` is inlined at export time, so change it → publish again):
+   `cd apps/mobile && EXPO_PUBLIC_API_URL=https://<render-service>.onrender.com npx eas-cli update --branch main --message "demo"`
+3. Open the update's page in the EAS dashboard (the command prints the link) and scan its QR code with Expo Go. Put that QR image in the root README.
+
+If Expo Go can't load the update, use the fallback: `EXPO_PUBLIC_API_URL=https://<render-service>.onrender.com pnpm mobile -- --tunnel` and scan the terminal QR code. The tunnel works across networks, at the cost of a slower start.
