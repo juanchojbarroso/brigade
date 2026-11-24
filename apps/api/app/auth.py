@@ -41,3 +41,13 @@ def current_manager(user: CurrentUser) -> User:
 
 
 CurrentManager = Annotated[User, Depends(current_manager)]
+
+
+def current_worker(user: CurrentUser) -> User:
+    """The caller, who must be a worker (403 otherwise). Worker-only routes depend on this, not `current_user`."""
+    if user.role != Role.worker:
+        raise Forbidden()
+    return user
+
+
+CurrentWorker = Annotated[User, Depends(current_worker)]

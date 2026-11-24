@@ -564,6 +564,85 @@
           }
         }
       }
+    },
+    "/me/schedule/{week_start}": {
+      "get": {
+        "tags": [
+          "schedule"
+        ],
+        "summary": "Get My Schedule",
+        "description": "The caller's own assignments of the week that starts on `week_start` (a Monday). Worker only.",
+        "operationId": "get_my_schedule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "week_start",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Week Start"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySchedulePublic"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error: the envelope, with a code from `ErrorCode`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid token (`unauthenticated`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller is not a worker (`forbidden`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The caller's restaurant has no schedule for that week",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -871,6 +950,65 @@
           "status"
         ],
         "title": "HealthStatus"
+      },
+      "MyAssignmentPublic": {
+        "properties": {
+          "weekday": {
+            "$ref": "#/components/schemas/Weekday"
+          },
+          "shift_id": {
+            "type": "integer",
+            "title": "Shift Id"
+          },
+          "station": {
+            "$ref": "#/components/schemas/Station"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "shift_id",
+          "station"
+        ],
+        "title": "MyAssignmentPublic",
+        "description": "One of the caller's own shifts: the day, the shift and the station they work."
+      },
+      "MySchedulePublic": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "shifts": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftPublic"
+            },
+            "type": "array",
+            "title": "Shifts"
+          },
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/MyAssignmentPublic"
+            },
+            "type": "array",
+            "title": "Assignments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week_start",
+          "generated_at",
+          "shifts",
+          "assignments"
+        ],
+        "title": "MySchedulePublic",
+        "description": "The caller's own assignments in their restaurant's schedule of one week. Nobody else's data."
       },
       "Role": {
         "type": "string",

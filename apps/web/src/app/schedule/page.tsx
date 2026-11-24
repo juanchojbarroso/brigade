@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { AppHeader } from "@/components/app-header";
@@ -27,6 +28,8 @@ export default function SchedulePage({ searchParams }: SchedulePageProps) {
 
 async function ScheduleSection({ searchParams }: SchedulePageProps) {
   const { week } = await searchParams;
+  // "This week" depends on the clock, so it is request-time data: wait for the request before reading it.
+  await connection();
   // An invalid or missing `?week=` falls back to the current week instead of an error page.
   const weekStart = parseWeekStart(week) ?? currentWeekStart(new Date());
   return (

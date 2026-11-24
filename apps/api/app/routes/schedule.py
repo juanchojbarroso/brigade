@@ -5,15 +5,15 @@ from fastapi import APIRouter, Depends, status
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from sqlmodel import Session
 
-from app.auth import CurrentManager
+from app.auth import CurrentManager, CurrentWorker
 from app.clock import utc_now
 from app.db import get_session
 from app.domain.demand import Weekday
 from app.domain.scheduling import solve_schedule
-from app.errors import ErrorResponse, NotFound
+from app.errors import ErrorResponse, Forbidden, NotFound
 from app.models import Station
 from app.routes.team import ShiftPublic
-from app.services.schedule import ScheduleData, Solver, load_schedule, replace_schedule
+from app.services.schedule import ScheduleData, Solver, load_my_schedule, load_schedule, replace_schedule
 
 router = APIRouter(tags=["schedule"])
 
@@ -149,3 +149,49 @@ def get_schedule(
     if data is None:
         raise NotFound()
     return _to_public(data)
+
+
+class MyAssignmentPublic(BaseModel):
+    """One of the caller's own shifts: the day, the shift and the station they work."""
+
+    weekday: Weekday
+    shift_id: int
+    station: Station
+
+
+class MySchedulePublic(BaseModel):
+    """The caller's own assignments in their restaurant's schedule of one week. Nobody else's data."""
+
+    week_start: date
+    generated_at: datetime
+    shifts: list[ShiftPublic]
+    assignments: list[MyAssignmentPublic]
+
+
+@router.get(
+    "/me/schedule/{week_start}",
+    responses={
+        401: {"model": ErrorResponse, "description": "No valid token (`unauthenticated`)"},
+        403: {"model": ErrorResponse, "description": "The caller is not a worker (`forbidden`)"},
+        404: {"model": ErrorResponse, "description": "The caller's restaurant has no schedule for that week"},
+    },
+)
+def get_my_schedule(
+    week_start: WeekStart, worker: CurrentWorker, session: Annotated[Session, Depends(get_session)]
+) -> MySchedulePublic:
+    """The caller's own assignments of the week that starts on `week_start` (a Monday). Worker only."""
+    # A worker is exactly one staff member (a database check); if that ever fails, refuse rather than guess (X-SEC-05).
+    if worker.staff_member_id is None:
+        raise Forbidden()
+    data = load_my_schedule(session, worker.restaurant_id, worker.staff_member_id, week_start)
+    if data is None:
+        raise NotFound()
+    return MySchedulePublic(
+        week_start=data.schedule.week_start,
+        generated_at=data.schedule.generated_at,
+        shifts=[ShiftPublic.model_validate(shift, from_attributes=True) for shift in data.shifts],
+        assignments=[
+            MyAssignmentPublic(weekday=a.weekday, shift_id=a.shift_id, station=member.station)
+            for a, member in data.assignments
+        ],
+    )

@@ -23,6 +23,8 @@ export type SlotStaffingNeedPublic = components["schemas"]["SlotStaffingNeedPubl
 export type SchedulePublic = components["schemas"]["SchedulePublic"];
 export type AssignmentPublic = components["schemas"]["AssignmentPublic"];
 export type ShortfallPublic = components["schemas"]["ShortfallPublic"];
+export type MySchedulePublic = components["schemas"]["MySchedulePublic"];
+export type MyAssignmentPublic = components["schemas"]["MyAssignmentPublic"];
 export type ScheduleStaffMemberPublic = components["schemas"]["ScheduleStaffMemberPublic"];
 /** Every API error body: `{ error: { code, message, details? } }`. */
 export type ErrorResponse = components["schemas"]["ErrorResponse"];

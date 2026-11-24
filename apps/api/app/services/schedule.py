@@ -220,3 +220,43 @@ def _load(session: Session, schedule: Schedule) -> ScheduleData:
         satisfaction=[(member, saved.satisfaction) for saved, member in saved_scores],
         team_satisfaction=schedule.team_satisfaction,
     )
+
+
+@dataclass(frozen=True)
+class MyScheduleData:
+    schedule: Schedule
+    shifts: list[Shift]
+    assignments: list[tuple[Assignment, StaffMember]]
+
+
+def load_my_schedule(
+    session: Session, restaurant_id: int, staff_member_id: int, week_start: date
+) -> MyScheduleData | None:
+    """One staff member's assignments in their restaurant's schedule of that week, or None when there is no schedule.
+
+    Only that staff member's own rows are read; every query is scoped to the restaurant as well.
+    """
+    schedule = session.exec(
+        select(Schedule).where(Schedule.restaurant_id == restaurant_id, Schedule.week_start == week_start)
+    ).first()
+    if schedule is None:
+        return None
+    weekdays = list(Weekday)
+    rows = session.exec(
+        select(Assignment, StaffMember)
+        .join(StaffMember, col(StaffMember.id) == col(Assignment.staff_member_id))
+        .where(
+            Assignment.schedule_id == schedule.id,
+            Assignment.restaurant_id == restaurant_id,
+            Assignment.staff_member_id == staff_member_id,
+            StaffMember.restaurant_id == restaurant_id,
+        )
+    ).all()
+    shifts = session.exec(
+        select(Shift).where(Shift.restaurant_id == restaurant_id).order_by(col(Shift.start_hour))
+    ).all()
+    return MyScheduleData(
+        schedule=schedule,
+        shifts=list(shifts),
+        assignments=sorted(rows, key=lambda r: (weekdays.index(r[0].weekday), r[0].shift_id)),
+    )
