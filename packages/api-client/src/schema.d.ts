@@ -129,6 +129,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staffing-need": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Staffing Need
+         * @description Staffing need per slot (weekday × shift) and station of the caller's restaurant. Manager only.
+         */
+        get: operations["get_staffing_need"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -262,6 +282,22 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** SlotStaffingNeedPublic */
+        SlotStaffingNeedPublic: {
+            weekday: components["schemas"]["Weekday"];
+            shift: components["schemas"]["StaffingShiftPublic"];
+            station: components["schemas"]["Station"];
+            /**
+             * Demand
+             * @description Demand per week of the hours the shift covers, added up (the last 4 weeks of visitor events, see `GET /demand`).
+             */
+            demand: number;
+            /**
+             * Staffing Need
+             * @description Staff members this station needs in the slot: ceil(demand ÷ station capacity), at least 1, at most the station's cap.
+             */
+            staffing_need: number;
+        };
         /** StaffMemberPublic */
         StaffMemberPublic: {
             /** Id */
@@ -278,6 +314,24 @@ export interface components {
             data: components["schemas"]["StaffMemberPublic"][];
             /** Count */
             count: number;
+        };
+        /** StaffingNeedPublic */
+        StaffingNeedPublic: {
+            /** Data */
+            data: components["schemas"]["SlotStaffingNeedPublic"][];
+            /** Count */
+            count: number;
+        };
+        /** StaffingShiftPublic */
+        StaffingShiftPublic: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Start Hour */
+            start_hour: number;
+            /** End Hour */
+            end_hour: number;
         };
         /**
          * Station
@@ -574,6 +628,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DemandPublic"];
+                };
+            };
+            /** @description No valid token (`unauthenticated`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not a manager (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error: the envelope, with a code from `ErrorCode` */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_staffing_need: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffingNeedPublic"];
                 };
             };
             /** @description No valid token (`unauthenticated`) */

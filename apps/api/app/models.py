@@ -75,6 +75,24 @@ class Shift(SQLModel, table=True):
     end_hour: int
 
 
+class StationCapacity(SQLModel, table=True):
+    """What a restaurant sets for one station: its station capacity and the cap on the staffing need. Seeded, not
+    editable in the app."""
+
+    __tablename__ = "station_capacity"
+    __table_args__ = (
+        UniqueConstraint("restaurant_id", "station"),
+        CheckConstraint("capacity >= 1", name="station_capacity_positive"),
+        CheckConstraint("staffing_need_cap >= 1", name="staffing_need_cap_positive"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    restaurant_id: int = Field(foreign_key="restaurant.id", index=True)
+    station: Station
+    capacity: int  # demand one staff member at this station can handle
+    staffing_need_cap: int  # most staff members the station ever needs in one slot
+
+
 class User(SQLModel, table=True):
     """Someone who can sign in: one role, one restaurant. A worker is exactly one staff member; a manager is none."""
 

@@ -361,6 +361,63 @@
           }
         ]
       }
+    },
+    "/staffing-need": {
+      "get": {
+        "tags": [
+          "staffing"
+        ],
+        "summary": "Get Staffing Need",
+        "description": "Staffing need per slot (weekday \u00d7 shift) and station of the caller's restaurant. Manager only.",
+        "operationId": "get_staffing_need",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffingNeedPublic"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error: the envelope, with a code from `ErrorCode`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid token (`unauthenticated`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller is not a manager (`forbidden`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -687,6 +744,40 @@
         ],
         "title": "ShiftsPublic"
       },
+      "SlotStaffingNeedPublic": {
+        "properties": {
+          "weekday": {
+            "$ref": "#/components/schemas/Weekday"
+          },
+          "shift": {
+            "$ref": "#/components/schemas/StaffingShiftPublic"
+          },
+          "station": {
+            "$ref": "#/components/schemas/Station"
+          },
+          "demand": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Demand",
+            "description": "Demand per week of the hours the shift covers, added up (the last 4 weeks of visitor events, see `GET /demand`)."
+          },
+          "staffing_need": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Staffing Need",
+            "description": "Staff members this station needs in the slot: ceil(demand \u00f7 station capacity), at least 1, at most the station's cap."
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "shift",
+          "station",
+          "demand",
+          "staffing_need"
+        ],
+        "title": "SlotStaffingNeedPublic"
+      },
       "StaffMemberPublic": {
         "properties": {
           "id": {
@@ -734,6 +825,55 @@
           "count"
         ],
         "title": "StaffMembersPublic"
+      },
+      "StaffingNeedPublic": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SlotStaffingNeedPublic"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "count"
+        ],
+        "title": "StaffingNeedPublic"
+      },
+      "StaffingShiftPublic": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "start_hour": {
+            "type": "integer",
+            "title": "Start Hour"
+          },
+          "end_hour": {
+            "type": "integer",
+            "title": "End Hour"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "start_hour",
+          "end_hour"
+        ],
+        "title": "StaffingShiftPublic"
       },
       "Station": {
         "type": "string",

@@ -17,7 +17,7 @@ from app.domain.demand import (
     Weekday,
     demand_window_start,
 )
-from app.models import Restaurant, Role, Shift, StaffMember, Station, User, VisitorEvent
+from app.models import Restaurant, Role, Shift, StaffMember, Station, StationCapacity, User, VisitorEvent
 
 DEMO_TOKEN_BYTES = 24
 
@@ -50,6 +50,13 @@ TEAMS: dict[str, list[tuple[str, Station, int]]] = {
 
 # (name, start hour, end hour): the same two shifts for every restaurant.
 SHIFTS = [("lunch", 11, 16), ("dinner", 17, 23)]
+
+# Per restaurant and station: (station capacity, cap on the staffing need). Capacity is demand per week that one staff
+# member handles; sized so the heatmap's busy slots need several staff members and quiet ones need one.
+STATION_CAPACITIES: dict[str, dict[Station, tuple[int, int]]] = {
+    "Mercado Lunch Bar": {Station.kitchen: (70, 4), Station.floor: (90, 4)},
+    "Noche Bistro": {Station.kitchen: (80, 4), Station.floor: (100, 4)},
+}
 
 # Simulated visitor events fill the demand window; a fixed random seed so every demo shows the same heatmap.
 VISITOR_EVENT_RANDOM_SEED = 9
@@ -170,6 +177,10 @@ def seed(engine: Engine, now: datetime | None = None) -> None:
             session.add_all(
                 Shift(name=name, start_hour=start, end_hour=end, restaurant_id=restaurant.id)
                 for name, start, end in SHIFTS
+            )
+            session.add_all(
+                StationCapacity(restaurant_id=restaurant.id, station=station, capacity=capacity, staffing_need_cap=cap)
+                for station, (capacity, cap) in STATION_CAPACITIES[restaurant_name].items()
             )
             staff = {
                 name: StaffMember(name=name, station=station, weekly_limit=limit, restaurant_id=restaurant.id)
