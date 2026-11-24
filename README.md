@@ -17,8 +17,8 @@ Next.js (manager) ──┘                                                     
 
 Everything runs on free plans (no card). Replace the URLs below with your own deploy.
 
-- **Manager (web):** https://<vercel-project>.vercel.app
-- **API:** https://<render-service>.onrender.com (warm it up first: it sleeps when idle)
+- **Manager (web):** https://brigade.juanchojbarroso.com
+- **API:** https://brigade-api.onrender.com (warm it up first: it sleeps when idle)
 - **Worker (phone):** scan the QR code with [Expo Go](https://expo.dev/go). _QR code: add it here as `docs/expo-go-qr.png` after the first `eas update` (see below)._
 
 Script for a 3-minute walkthrough: [`docs/demo.md`](docs/demo.md).

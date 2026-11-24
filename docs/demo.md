@@ -4,8 +4,8 @@ Goal: show that demand drives the schedule, that the solver reports what it coul
 
 ## Before (5 minutes ahead)
 
-1. **Warm up the API.** Open `https://<render-service>.onrender.com/health` in a browser. Render's free plan sleeps after ~15 min idle and takes 30–60 s to wake. Wait for `ok`.
-2. Open the web (`https://<vercel-project>.vercel.app`) as the **manager** of _Mercado Lunch Bar_, on `/schedule`.
+1. **Warm up the API.** Open `https://brigade-api.onrender.com/health` in a browser. Render's free plan sleeps after ~15 min idle and takes 30–60 s to wake. Wait for `ok`.
+2. Open the web (`https://brigade.juanchojbarroso.com`) as the **manager** of _Mercado Lunch Bar_, on `/schedule`.
 3. On the phone, open the QR code from the README in Expo Go and pick the worker **Luis Gómez** (Mercado Lunch Bar). Check that his week loads.
 4. Generate the schedule once so there is something to compare against, and note the **shortfall** and **satisfaction** numbers.
 
