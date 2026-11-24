@@ -1,0 +1,42 @@
+name: mobile-update
+
+# Publishes the worker app to EAS Update (Expo Go demo) on every push to main that changes it.
+# Needs the repo secret EXPO_TOKEN (expo.dev → Account settings → Access tokens).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "packages/api-client/**"
+      - ".github/workflows/mobile-update.yml"
+      - "pnpm-lock.yaml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter mobile typecheck
+      - run: pnpm --filter mobile test
+      - name: Publish to EAS Update
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          # Public value, inlined into the bundle at publish time.
+          EXPO_PUBLIC_API_URL: https://brigade-api.onrender.com
+          COMMIT_SHA: ${{ github.sha }}
+        run: npx eas-cli@latest update --branch main --environment production --message "$COMMIT_SHA" --non-interactive
