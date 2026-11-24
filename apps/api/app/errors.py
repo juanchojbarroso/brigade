@@ -27,6 +27,7 @@ class ErrorCode(StrEnum):
     NOT_FOUND = "not_found"  # 404: missing, or not the caller's (tenant isolation)
     METHOD_NOT_ALLOWED = "method_not_allowed"  # 405: the path exists, the HTTP method does not
     VALIDATION_ERROR = "validation_error"  # 422: the request does not match the schema
+    CONFLICT = "conflict"  # 409: a concurrent request created the same resource first
     BAD_REQUEST = "bad_request"  # any other 4xx the framework raises (e.g. 413); our own 4xx get their own code
     INTERNAL_ERROR = "internal_error"  # 5xx: our bug; details only in the logs
 
@@ -100,6 +101,12 @@ class InvalidRequest(AppError):
     status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
     code = ErrorCode.VALIDATION_ERROR
     message = "Request validation failed"
+
+
+class Conflict(AppError):
+    status_code = status.HTTP_409_CONFLICT
+    code = ErrorCode.CONFLICT
+    message = "Conflict"
 
 
 class BadRequest(AppError):

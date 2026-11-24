@@ -13,6 +13,8 @@ const DEMO_TOKEN_PATTERN = /^[\w-]{1,128}$/;
 
 export async function selectDemoUser(formData: FormData): Promise<void> {
   const token = formData.get("token");
+  // shortcut: a bad token is dropped with no message; only a tampered form sends one (the options come from the API).
+  // Return `{ errorCode }` like `generateSchedule` if the token ever comes from user input.
   if (typeof token !== "string" || !DEMO_TOKEN_PATTERN.test(token)) return;
   (await cookies()).set(DEMO_TOKEN_COOKIE, token, {
     httpOnly: true,

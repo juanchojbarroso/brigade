@@ -120,6 +120,7 @@ def _to_public(data: ScheduleData) -> SchedulePublic:
     responses={
         401: {"model": ErrorResponse, "description": "No valid token (`unauthenticated`)"},
         403: {"model": ErrorResponse, "description": "The caller is not a manager (`forbidden`)"},
+        409: {"model": ErrorResponse, "description": "Another request saved this week at the same time (`conflict`)"},
     },
 )
 def generate_schedule(

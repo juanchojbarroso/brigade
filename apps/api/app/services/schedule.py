@@ -5,19 +5,19 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from sqlmodel import Session, col, delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, col, select
 
 from app.domain.availability import Availability
 from app.domain.demand import Weekday, demand_by_weekday_and_hour
 from app.domain.satisfaction import satisfaction, team_satisfaction
 from app.domain.scheduling import SlotInput, SolverResult, StaffInput, is_weekend_slot
-from app.domain.staffing import staffing_needs
-from app.errors import InternalError
+from app.domain.staffing import ShiftHours, staffing_needs
+from app.errors import Conflict, InternalError
 from app.models import (
     Assignment,
     Schedule,
     ScheduleShortfall,
-    Shift,
     StaffAvailability,
     StaffMember,
     StaffSatisfaction,
@@ -37,12 +37,52 @@ Solver = Callable[
 @dataclass(frozen=True)
 class ScheduleData:
     schedule: Schedule
-    shifts: list[Shift]
+    shifts: list[ShiftHours]
     assignments: list[tuple[Assignment, StaffMember]]
     shortfalls: list[ScheduleShortfall]
     # Every staff member of the restaurant with their satisfaction (None: no preferred slots), then the team's.
     satisfaction: list[tuple[StaffMember, float | None]]
     team_satisfaction: float | None
+
+
+@dataclass(frozen=True)
+class _SolverInputs:
+    staff_members: Sequence[StaffMember]
+    staff: list[StaffInput]
+    shifts: list[ShiftHours]
+    slots: list[SlotInput]
+    availability: dict[tuple[int, Weekday, int], Availability]
+
+
+def _solver_inputs(session: Session, restaurant_id: int, now: datetime) -> _SolverInputs:
+    """Everything the solver needs, every query filtered by `restaurant_id` (tenant isolation)."""
+    staff_members = session.exec(select(StaffMember).where(StaffMember.restaurant_id == restaurant_id)).all()
+    shifts = shifts_for_restaurant(session, restaurant_id)
+    events = visitor_events_for_restaurant(session, restaurant_id, now)
+    needs = staffing_needs(
+        demand_by_weekday_and_hour(events), shifts, station_rules_for_restaurant(session, restaurant_id)
+    )
+    return _SolverInputs(
+        staff_members=staff_members,
+        staff=[
+            StaffInput(id=m.id, station=m.station.value, weekly_limit=m.weekly_limit) for m in staff_members if m.id
+        ],
+        shifts=shifts,
+        slots=[
+            SlotInput(
+                weekday=n.weekday,
+                shift_id=n.shift.id,
+                station=n.station,
+                staffing_need=n.staffing_need,
+                is_weekend=is_weekend_slot(n.weekday, n.shift.start_hour),
+            )
+            for n in needs
+        ],
+        availability={
+            (row.staff_member_id, row.weekday, row.shift_id): row.status
+            for row in session.exec(select(StaffAvailability).where(StaffAvailability.restaurant_id == restaurant_id))
+        },
+    )
 
 
 def replace_schedule(
@@ -53,39 +93,15 @@ def replace_schedule(
     Tenant isolation: every input is loaded for `restaurant_id` only, and the solver output is checked before anything
     is written; a bad output is logged and raised, and nothing is saved.
     """
-    staff_members = session.exec(select(StaffMember).where(StaffMember.restaurant_id == restaurant_id)).all()
-    staff = [StaffInput(id=m.id, station=m.station.value, weekly_limit=m.weekly_limit) for m in staff_members if m.id]
-    shifts = shifts_for_restaurant(session, restaurant_id)
-    events = visitor_events_for_restaurant(session, restaurant_id, now)
-    slots = [
-        SlotInput(
-            weekday=n.weekday,
-            shift_id=n.shift.id,
-            station=n.station,
-            staffing_need=n.staffing_need,
-            is_weekend=is_weekend_slot(n.weekday, n.shift.start_hour),
-        )
-        for n in staffing_needs(
-            demand_by_weekday_and_hour(events), shifts, station_rules_for_restaurant(session, restaurant_id)
-        )
-    ]
-    availability = {
-        (row.staff_member_id, row.weekday, row.shift_id): row.status
-        for row in session.exec(select(StaffAvailability).where(StaffAvailability.restaurant_id == restaurant_id))
-    }
+    inputs = _solver_inputs(session, restaurant_id, now)
+    result = solver(inputs.staff, inputs.slots, inputs.availability)
+    _check_solver_output(result, restaurant_id, {m.id for m in inputs.staff}, {s.id for s in inputs.shifts})
 
-    result = solver(staff, slots, availability)
-    _check_solver_output(result, restaurant_id, {m.id for m in staff}, {s.id for s in shifts})
-
-    existing = session.exec(
-        select(Schedule).where(Schedule.restaurant_id == restaurant_id, Schedule.week_start == week_start)
-    ).first()
+    existing = _find_schedule(session, restaurant_id, week_start)
     if existing is not None:
-        for table in (Assignment, ScheduleShortfall, StaffSatisfaction):
-            session.exec(delete(table).where(col(table.schedule_id) == existing.id))  # type: ignore[attr-defined]
-        session.delete(existing)
+        session.delete(existing)  # its rows go with it (ON DELETE CASCADE)
         session.flush()
-    scores = _scores(staff_members, result, availability)
+    scores = _scores(inputs.staff_members, result, inputs.availability)
     schedule = Schedule(
         restaurant_id=restaurant_id,
         week_start=week_start,
@@ -93,7 +109,21 @@ def replace_schedule(
         team_satisfaction=team_satisfaction(score for _, score in scores),
     )
     session.add(schedule)
-    session.flush()  # assigns schedule.id
+    try:
+        session.flush()  # assigns schedule.id
+    except IntegrityError as error:
+        # The only new row so far is the schedule, so its (restaurant, week) key is what failed: another request
+        # saved this week after our lookup. Logged with ids only, so a different cause would still be visible.
+        session.rollback()
+        logger.warning(
+            "schedule of this week saved concurrently, answering 409",
+            extra={
+                "restaurant_id": restaurant_id,
+                "week_start": week_start.isoformat(),
+                "cause": type(error.orig).__name__,
+            },
+        )
+        raise Conflict() from error
     assert schedule.id is not None
     session.add_all(
         Assignment(
@@ -171,18 +201,30 @@ def _check_solver_output(result: SolverResult, restaurant_id: int, staff_ids: se
         raise InternalError()
 
 
-def load_schedule(session: Session, restaurant_id: int, week_start: date) -> ScheduleData | None:
-    """The restaurant's schedule of that week, or None. Another restaurant's schedule is never found."""
-    schedule = session.exec(
+def _find_schedule(session: Session, restaurant_id: int, week_start: date) -> Schedule | None:
+    return session.exec(
         select(Schedule).where(Schedule.restaurant_id == restaurant_id, Schedule.week_start == week_start)
     ).first()
+
+
+def _by_slot(row: tuple[Assignment, StaffMember]) -> tuple[int, int, int]:
+    assignment, member = row
+    return (list(Weekday).index(assignment.weekday), assignment.shift_id, member.id or 0)
+
+
+def _shortfall_order(shortfall: ScheduleShortfall) -> tuple[int, int, int]:
+    return (list(Weekday).index(shortfall.weekday), shortfall.shift_id, list(Station).index(shortfall.station))
+
+
+def load_schedule(session: Session, restaurant_id: int, week_start: date) -> ScheduleData | None:
+    """The restaurant's schedule of that week, or None. Another restaurant's schedule is never found."""
+    schedule = _find_schedule(session, restaurant_id, week_start)
     return None if schedule is None else _load(session, schedule)
 
 
 def _load(session: Session, schedule: Schedule) -> ScheduleData:
     """The rows of one schedule, every query also filtered by the schedule's own restaurant."""
     restaurant_id = schedule.restaurant_id
-    weekdays = list(Weekday)
     rows = session.exec(
         select(Assignment, StaffMember)
         .join(StaffMember, col(StaffMember.id) == col(Assignment.staff_member_id))
@@ -197,9 +239,6 @@ def _load(session: Session, schedule: Schedule) -> ScheduleData:
             ScheduleShortfall.schedule_id == schedule.id, ScheduleShortfall.restaurant_id == restaurant_id
         )
     ).all()
-    shifts = session.exec(
-        select(Shift).where(Shift.restaurant_id == restaurant_id).order_by(col(Shift.start_hour))
-    ).all()
     saved_scores = session.exec(
         select(StaffSatisfaction, StaffMember)
         .join(StaffMember, col(StaffMember.id) == col(StaffSatisfaction.staff_member_id))
@@ -212,11 +251,9 @@ def _load(session: Session, schedule: Schedule) -> ScheduleData:
     ).all()
     return ScheduleData(
         schedule=schedule,
-        shifts=list(shifts),
-        assignments=sorted(rows, key=lambda r: (weekdays.index(r[0].weekday), r[0].shift_id, r[1].id or 0)),
-        shortfalls=sorted(
-            shortfalls, key=lambda s: (weekdays.index(s.weekday), s.shift_id, list(Station).index(s.station))
-        ),
+        shifts=shifts_for_restaurant(session, restaurant_id),
+        assignments=sorted(rows, key=_by_slot),
+        shortfalls=sorted(shortfalls, key=_shortfall_order),
         satisfaction=[(member, saved.satisfaction) for saved, member in saved_scores],
         team_satisfaction=schedule.team_satisfaction,
     )
@@ -225,7 +262,7 @@ def _load(session: Session, schedule: Schedule) -> ScheduleData:
 @dataclass(frozen=True)
 class MyScheduleData:
     schedule: Schedule
-    shifts: list[Shift]
+    shifts: list[ShiftHours]
     assignments: list[tuple[Assignment, StaffMember]]
 
 
@@ -236,12 +273,9 @@ def load_my_schedule(
 
     Only that staff member's own rows are read; every query is scoped to the restaurant as well.
     """
-    schedule = session.exec(
-        select(Schedule).where(Schedule.restaurant_id == restaurant_id, Schedule.week_start == week_start)
-    ).first()
+    schedule = _find_schedule(session, restaurant_id, week_start)
     if schedule is None:
         return None
-    weekdays = list(Weekday)
     rows = session.exec(
         select(Assignment, StaffMember)
         .join(StaffMember, col(StaffMember.id) == col(Assignment.staff_member_id))
@@ -252,11 +286,8 @@ def load_my_schedule(
             StaffMember.restaurant_id == restaurant_id,
         )
     ).all()
-    shifts = session.exec(
-        select(Shift).where(Shift.restaurant_id == restaurant_id).order_by(col(Shift.start_hour))
-    ).all()
     return MyScheduleData(
         schedule=schedule,
-        shifts=list(shifts),
-        assignments=sorted(rows, key=lambda r: (weekdays.index(r[0].weekday), r[0].shift_id)),
+        shifts=shifts_for_restaurant(session, restaurant_id),
+        assignments=sorted(rows, key=_by_slot),
     )

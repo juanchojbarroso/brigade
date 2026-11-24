@@ -1,7 +1,15 @@
 import type { MySchedulePublic } from "@brigade/api-client";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactElement, useState } from "react";
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { type ReactElement, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  AppState,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { AppButton } from "@/components/app-button";
 import { AssignmentList } from "@/components/assignment-list";
@@ -14,7 +22,7 @@ import { currentWeekStart } from "@/lib/week";
 /** The signed-in worker's own shifts of the current week. Composes only: the data comes from the query. */
 export function MyWeekScreen({ onSwitchUser }: { onSwitchUser: () => void }): ReactElement {
   const palette = usePalette();
-  const [weekStart] = useState(() => currentWeekStart(new Date()));
+  const weekStart = useCurrentWeekStart();
   const { data, error, isPending, isRefetching, refetch } = useQuery(scheduleQueries.week(weekStart));
 
   return (
@@ -37,6 +45,18 @@ export function MyWeekScreen({ onSwitchUser }: { onSwitchUser: () => void }): Re
       </View>
     </ScrollView>
   );
+}
+
+/** This week's Monday, recomputed when the app comes back to the foreground (it may have been open since last week). */
+function useCurrentWeekStart(): string {
+  const [weekStart, setWeekStart] = useState(() => currentWeekStart(new Date()));
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") setWeekStart(currentWeekStart(new Date()));
+    });
+    return () => subscription.remove();
+  }, []);
+  return weekStart;
 }
 
 type BodyProps = {

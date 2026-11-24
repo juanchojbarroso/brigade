@@ -168,7 +168,9 @@ class StaffSatisfaction(SQLModel, table=True):
     __table_args__ = (
         UniqueConstraint("schedule_id", "staff_member_id"),
         CheckConstraint("satisfaction IS NULL OR (satisfaction >= 0 AND satisfaction <= 1)", name="satisfaction_range"),
-        ForeignKeyConstraint(["schedule_id", "restaurant_id"], ["schedule.id", "schedule.restaurant_id"]),
+        ForeignKeyConstraint(
+            ["schedule_id", "restaurant_id"], ["schedule.id", "schedule.restaurant_id"], ondelete="CASCADE"
+        ),
         ForeignKeyConstraint(["staff_member_id", "restaurant_id"], ["staffmember.id", "staffmember.restaurant_id"]),
     )
 
@@ -184,7 +186,9 @@ class Assignment(SQLModel, table=True):
 
     __table_args__ = (
         UniqueConstraint("schedule_id", "staff_member_id", "weekday", "shift_id"),
-        ForeignKeyConstraint(["schedule_id", "restaurant_id"], ["schedule.id", "schedule.restaurant_id"]),
+        ForeignKeyConstraint(
+            ["schedule_id", "restaurant_id"], ["schedule.id", "schedule.restaurant_id"], ondelete="CASCADE"
+        ),
         ForeignKeyConstraint(["staff_member_id", "restaurant_id"], ["staffmember.id", "staffmember.restaurant_id"]),
         ForeignKeyConstraint(["shift_id", "restaurant_id"], ["shift.id", "shift.restaurant_id"]),
     )
@@ -204,7 +208,9 @@ class ScheduleShortfall(SQLModel, table=True):
     __table_args__ = (
         UniqueConstraint("schedule_id", "weekday", "shift_id", "station"),
         CheckConstraint("missing >= 1", name="shortfall_missing_positive"),
-        ForeignKeyConstraint(["schedule_id", "restaurant_id"], ["schedule.id", "schedule.restaurant_id"]),
+        ForeignKeyConstraint(
+            ["schedule_id", "restaurant_id"], ["schedule.id", "schedule.restaurant_id"], ondelete="CASCADE"
+        ),
         ForeignKeyConstraint(["shift_id", "restaurant_id"], ["shift.id", "shift.restaurant_id"]),
     )
 

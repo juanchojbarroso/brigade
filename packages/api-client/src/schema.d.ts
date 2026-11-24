@@ -352,7 +352,7 @@ export interface components {
          * @description Closed list; each code means one thing. Adding one is a contract change (clients must map it).
          * @enum {string}
          */
-        ErrorCode: "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "validation_error" | "bad_request" | "internal_error";
+        ErrorCode: "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "validation_error" | "conflict" | "bad_request" | "internal_error";
         /**
          * ErrorDetail
          * @description One invalid input. `field` is its location (`body.name`, `query.limit`); the input value is never echoed.
@@ -982,6 +982,15 @@ export interface operations {
             };
             /** @description The caller is not a manager (`forbidden`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Another request saved this week at the same time (`conflict`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -3,7 +3,7 @@
 import logging
 from collections import Counter
 from collections.abc import Callable
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,9 +14,21 @@ from sqlmodel import Session, col, delete, select
 from app.domain.availability import Availability
 from app.domain.demand import Weekday
 from app.domain.scheduling import AssignmentResult, SlotInput, SolverResult, StaffInput
-from app.models import Restaurant, Role, Schedule, Shift, StaffAvailability, StaffMember, User
+from app.models import (
+    Assignment,
+    Restaurant,
+    Role,
+    Schedule,
+    ScheduleShortfall,
+    Shift,
+    StaffAvailability,
+    StaffMember,
+    StaffSatisfaction,
+    User,
+)
 from app.routes.schedule import get_solver
 from app.seed import SEED
+from app.services import schedule as schedule_service
 
 LUNCH_BAR, BISTRO = SEED[0][0], SEED[1][0]
 WEEK = date(2026, 7, 6)  # a Monday
@@ -426,6 +438,46 @@ def test_a_failure_while_saving_the_new_schedule_keeps_the_old_one_because_the_r
     del app.dependency_overrides[get_solver]  # type: ignore[attr-defined]
     assert _get(client, headers).json() == existing
     assert _schedule_count(engine) == 1
+
+
+def test_two_managers_generating_the_same_week_at_once_get_a_409_instead_of_a_500(
+    client: TestClient, engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange: another request saves this week right after our lookup found none (check-then-write race).
+    headers = _auth(client, _manager_of(LUNCH_BAR))
+
+    def lookup_then_lose_the_race(session: Session, restaurant_id: int, week_start: date) -> None:
+        with Session(engine) as other:
+            other.add(Schedule(restaurant_id=restaurant_id, week_start=week_start, generated_at=datetime.now(UTC)))
+            other.commit()
+
+    monkeypatch.setattr(schedule_service, "_find_schedule", lookup_then_lose_the_race)
+
+    # Act
+    response = _generate(client, headers)
+
+    # Assert
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "conflict"
+    assert _schedule_count(engine) == 1
+
+
+def test_generating_again_leaves_no_rows_of_the_old_schedule_because_they_are_deleted_in_cascade(
+    client: TestClient, engine: Engine
+) -> None:
+    # Arrange
+    headers = _auth(client, _manager_of(LUNCH_BAR))
+    _generate(client, headers)
+
+    # Act
+    _generate(client, headers)
+
+    # Assert
+    with Session(engine) as session:
+        schedule_ids = set(session.exec(select(Schedule.id)).all())
+        for table in (Assignment, ScheduleShortfall, StaffSatisfaction):
+            orphans = [row for row in session.exec(select(table)).all() if row.schedule_id not in schedule_ids]
+            assert orphans == [], table.__name__
 
 
 def _fixed_solver(

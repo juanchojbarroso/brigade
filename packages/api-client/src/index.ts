@@ -32,8 +32,8 @@ export type Availability = components["schemas"]["Availability"];
 export type ScheduleStaffMemberPublic = components["schemas"]["ScheduleStaffMemberPublic"];
 /** Every API error body: `{ error: { code, message, details? } }`. */
 export type ErrorResponse = components["schemas"]["ErrorResponse"];
-/** The API's closed list of error codes. Clients map each one to their own user message. */
-export type ApiErrorCode = components["schemas"]["ErrorCode"];
+export * from "./errors";
+export { currentWeekStart } from "./week";
 
 /** Reads the caller's token for each request (a cookie on web, SecureStore on mobile); none → no header. */
 export type GetToken = () => string | undefined | Promise<string | undefined>;

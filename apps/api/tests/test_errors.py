@@ -159,6 +159,7 @@ def test_openapi_exposes_the_closed_error_code_enum_so_the_clients_can_map_every
         "not_found",
         "method_not_allowed",
         "validation_error",
+        "conflict",
         "bad_request",
         "internal_error",
     ]

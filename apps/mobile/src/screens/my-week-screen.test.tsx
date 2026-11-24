@@ -1,7 +1,8 @@
 import type { MySchedulePublic } from "@brigade/api-client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { ReactElement } from "react";
+import { AppState, type AppStateStatus } from "react-native";
 
 import { MyWeekScreen } from "./my-week-screen";
 
@@ -43,6 +44,12 @@ async function renderScreen(ui: ReactElement = <MyWeekScreen onSwitchUser={jest.
 describe("MyWeekScreen", () => {
   beforeEach(() => {
     mockGet.mockReset();
+  });
+
+  afterEach(() => {
+    // Here, not in the test: a failed assertion must not leave fake timers or the AppState spy for later tests.
+    jest.useRealTimers();
+    jest.restoreAllMocks();
   });
 
   it("shows each of my shifts with its day, hours and station", async () => {
@@ -136,5 +143,30 @@ describe("MyWeekScreen", () => {
 
     // Assert
     await waitFor(() => expect(onSwitchUser).toHaveBeenCalledTimes(1));
+  });
+
+  it("moves to the new week when the app comes back to the foreground after Monday starts", async () => {
+    // Arrange: opened on a Sunday, left in the background overnight.
+    jest.useFakeTimers({ now: new Date("2026-07-12T12:00:00Z"), doNotFake: ["nextTick", "setImmediate"] });
+    let onChange: (state: AppStateStatus) => void = () => {};
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+      onChange = listener;
+      return { remove: jest.fn() };
+    });
+    answerWith(200, makeSchedule());
+    await renderScreen();
+    await screen.findByText("Monday");
+
+    // Act
+    jest.setSystemTime(new Date("2026-07-13T08:00:00Z"));
+    await act(async () => onChange("active"));
+
+    // Assert
+    expect(mockGet.mock.calls[0]?.[1]).toMatchObject({ params: { path: { week_start: "2026-07-06" } } });
+    await waitFor(() =>
+      expect(mockGet.mock.calls.at(-1)?.[1]).toMatchObject({
+        params: { path: { week_start: "2026-07-13" } },
+      }),
+    );
   });
 });
