@@ -1,31 +1,56 @@
 # Brigade
 
-Demand-driven staff scheduling for restaurants: site analytics → staffing needs per shift → a weekly schedule optimised with OR-Tools, respecting availability and preferences.
+**Demand-driven staff scheduling for restaurants.** Brigade turns a restaurant's website traffic into staffing needs, then lets an optimiser build the weekly schedule that covers them while respecting what each person can and wants to work.
 
-Built slice by slice to learn FastAPI and Expo / React Native end to end.
+[![api](https://github.com/juanchojbarroso/brigade/actions/workflows/api.yml/badge.svg)](https://github.com/juanchojbarroso/brigade/actions/workflows/api.yml)
+[![web](https://github.com/juanchojbarroso/brigade/actions/workflows/web.yml/badge.svg)](https://github.com/juanchojbarroso/brigade/actions/workflows/web.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
+![Expo SDK 58](https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo)
 
+|                  | Manager (web)                                                      | Worker (phone, Expo Go)                                                                         |
+| ---------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| **What they do** | Read demand, generate the week, review coverage and satisfaction   | Set availability, see their own shifts, move between weeks                                      |
+| **Try it**       | [brigade.juanchojbarroso.com](https://brigade.juanchojbarroso.com) | [Open the update's QR code](https://expo.dev/accounts/juanchojbarroso/projects/brigade/updates) |
+
+> Everything runs on free plans (Vercel, Render, Expo), no card. The API sleeps when idle: open [`/health`](https://brigade-api.onrender.com/health) a minute before showing it. Walkthrough: [`docs/demo.md`](docs/demo.md) (3 minutes).
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Visitor events<br/>visits · menu views · reservation clicks] --> B[Demand<br/>weekday × hour, last 4 weeks]
+    B --> C[Staffing need<br/>per slot and station]
+    C --> D[OR-Tools CP-SAT solver]
+    E[Availability<br/>preferred · available · unavailable] --> D
+    D --> F[Weekly schedule]
+    F --> G[Shortfall<br/>need not covered]
+    F --> H[Satisfaction<br/>preferred slots granted]
 ```
-Expo (worker)     ──┐
-                    ├── @brigade/api-client (generated from OpenAPI) ──► FastAPI ──► SQLite
-Next.js (manager) ──┘                                                      └──► OR-Tools CP-SAT
-```
 
-- Product: [`docs/product.md`](docs/product.md)
-- Rules for agents: [`AGENTS.md`](AGENTS.md) and [`.claude/rules/`](.claude/rules)
+- **Demand** is the weighted sum of a restaurant's visitor events per weekday and hour, averaged over the last four weeks.
+- **Staffing need** is demand divided by the station's capacity (kitchen or floor), at least one and capped.
+- **The solver decides the schedule.** Hard rules are never broken: no one is placed when unavailable, over their weekly limit, twice in a day, or beyond the need. Coverage is near-hard: a **shortfall** is allowed, heavily penalised and always reported. Preferences and fair weekend sharing are soft goals.
+- **Satisfaction** shows how many of each person's preferred slots they got, so a manager sees the cost of every trade-off.
+- The UIs only render what the API returns. They never compute coverage or satisfaction.
 
-## Try the demo
+## Highlights
 
-Everything runs on free plans (no card). Replace the URLs below with your own deploy.
+- **Contract-first.** The API's Pydantic schemas produce the OpenAPI document, which generates `@brigade/api-client`. Web and mobile talk to the API only through it: no hand-written fetch types.
+- **Multi-tenant from the first slice.** The restaurant comes from the token, never from the request. A route-coverage test fails the build if any endpoint skips authentication, and every endpoint with tenant data has cross-tenant tests.
+- **One error format.** Every failure, including validation, is `{"error": {"code", "message"}}`. The clients map each code to user copy at compile time, so a new code that is not handled breaks the build.
+- **Brutalist design system.** One token set ([`DESIGN.md`](DESIGN.md)) drives both the Next.js dashboard and the React Native app: hard borders, monospace, no decoration.
+- **Built in small vertical slices.** Each ticket cuts API → client → UI with tests, goes through review and merges as one squash commit. The history reads as a tutorial.
 
-- **Manager (web):** https://brigade.juanchojbarroso.com
-- **API:** https://brigade-api.onrender.com (warm it up first: it sleeps when idle)
-- **Worker (phone):** scan the QR code with [Expo Go](https://expo.dev/go). _QR code: add it here as `docs/expo-go-qr.png` after the first `eas update` (see below)._
+## Stack
 
-Script for a 3-minute walkthrough: [`docs/demo.md`](docs/demo.md).
-
-### Demo-only limitation
-
-Demo login (`DEMO_MODE`) lets anyone who can reach the API pick any seeded user. Tenant isolation protects data between users, not against an anonymous visitor. That is acceptable only because all data is fake and reseeded on every API start. Real login must replace it before real data goes in (see [`docs/product.md`](docs/product.md)).
+| Layer       | Tech                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------- |
+| API         | FastAPI · Pydantic · SQLModel · SQLite · OR-Tools (CP-SAT) · pytest · ruff · uv                   |
+| Web         | Next.js 16 · React 19 · Tailwind · shadcn/ui · Vitest                                             |
+| Mobile      | Expo SDK 58 (runs in Expo Go) · React Native · TanStack Query · jest-expo                         |
+| Shared      | `@brigade/api-client`: types, errors and week helpers, generated from OpenAPI                     |
+| CI / deploy | GitHub Actions · Vercel (web) · Render (API) · EAS Update (mobile, on every push that touches it) |
 
 ## Run it locally
 
@@ -33,40 +58,28 @@ Needs Node (`.nvmrc`), pnpm and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 pnpm install
-pnpm api          # API on :8000 (set DEMO_MODE=true in apps/api/.env for the demo login)
-pnpm web          # manager dashboard on :3000 (NEXT_PUBLIC_API_URL in apps/web/.env)
-pnpm mobile       # worker app; scan with Expo Go (EXPO_PUBLIC_API_URL = your LAN IP)
-pnpm check        # format, typecheck, lint, tests, web build
+DEMO_MODE=true pnpm api   # API on :8000, seeded with two fake restaurants
+pnpm web                  # manager dashboard on :3000 (NEXT_PUBLIC_API_URL in apps/web/.env)
+pnpm mobile               # worker app: scan with Expo Go (EXPO_PUBLIC_API_URL = your LAN IP)
+pnpm check                # format, typecheck, lint, tests and the web build
 ```
 
-Per-app details: [`apps/api`](apps/api/README.md), [`apps/web`](apps/web/README.md), [`apps/mobile`](apps/mobile/README.md).
+Open the web, pick a manager in the demo switcher, and generate a schedule. Per-app details: [`apps/api`](apps/api/README.md) · [`apps/web`](apps/web/README.md) · [`apps/mobile`](apps/mobile/README.md).
 
-## Deploy (free plans, no card)
+## Quality
 
-| App        | Host                 | Config                                     | Redeploys                                  |
-| ---------- | -------------------- | ------------------------------------------ | ------------------------------------------ |
-| `apps/web` | Vercel Hobby         | Dashboard: root directory `apps/web`       | On every push to `main`                    |
-| `apps/api` | Render free web svc. | [`render.yaml`](render.yaml) (a Blueprint) | On commits to `main` that touch `apps/api` |
+About 350 tests across the three apps (API against a real SQLite per test, web with Testing Library, mobile with React Native Testing Library). `pnpm check` runs formatting, types, lint, tests and the production build, and CI runs the same checks, plus one that fails if the generated client is out of date.
 
-Create the Render service first (the web needs its URL), then the Vercel project, then put the Vercel URL in Render's `CORS_ORIGINS`. `CORS_ORIGINS` must be a JSON list of exact origins, such as `["https://<vercel-project>.vercel.app"]`, without a trailing slash. A bare URL makes the API fail at startup (`SettingsError` on `cors_origins`); a trailing slash never matches the browser's origin. Today the health check runs on Vercel's server, so CORS only matters once the browser calls the API.
+## Demo-only limitation
 
-**Render (API)** environment settings:
+With `DEMO_MODE` on, anyone who can reach the API can pick any seeded user. Tenant isolation protects data between users, not against an anonymous visitor. That is acceptable only because all data is fake and reseeded on every API start. Real login must replace it before real data goes in ([`docs/product.md`](docs/product.md)).
 
-| Setting               | Value                                     | Why                                                                                        |
-| --------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `CORS_ORIGINS`        | `["https://<vercel-project>.vercel.app"]` | JSON list of browser origins allowed to call the API. Default: `["http://localhost:3000"]` |
-| `DEMO_MODE`           | `true`                                    | Turns the demo login on for this deploy only. Off by default in code                       |
-| `PYTHON_VERSION`      | `3.12.11`                                 | Python that Render uses to build the `.venv`                                               |
-| `UV_PYTHON_DOWNLOADS` | `never`                                   | Makes uv use Render's Python, which is still there when the app runs                       |
+## Docs
 
-Build: `pip install uv && uv sync --frozen --no-dev`. Start: `.venv/bin/fastapi run app/main.py --port $PORT`. Health check: `/health`.
+- [`docs/product.md`](docs/product.md): the product brief, domain rules and tenancy checklist
+- [`GLOSSARY.md`](GLOSSARY.md): the vocabulary used in code, UI and docs
+- [`docs/deploy.md`](docs/deploy.md): free-tier deployment, step by step
+- [`docs/demo.md`](docs/demo.md): the 3-minute demo script
+- [`AGENTS.md`](AGENTS.md) and [`.claude/rules/`](.claude/rules): the rules AI agents follow in this repo
 
-**Vercel (web)**: keep "Include files outside the root directory in the Build Step" on (the default). The web imports `@brigade/api-client` from `packages/`, so the build breaks without it. Environment settings:
-
-| Setting               | Value                                   | Why                                                                      |
-| --------------------- | --------------------------------------- | ------------------------------------------------------------------------ |
-| `NEXT_PUBLIC_API_URL` | `https://<render-service>.onrender.com` | API base URL. Public and inlined at build time: change it, then redeploy |
-
-Render's free plan sleeps after ~15 min idle and takes 30–60 s to wake. The web waits up to 90 s (`API_TIMEOUT_MS`; the page's `maxDuration` is 120 s, so keep Vercel's Fluid compute on, its default) and shows a loading state, then a "may be waking up" message with a retry link.
-
-**Mobile (worker)**: published with EAS Update on Expo's free plan and opened in Expo Go. Steps and the `--tunnel` fallback: [`apps/mobile/README.md`](apps/mobile/README.md#publish-for-the-demo-eas-update-free-plan).
+_Built to learn FastAPI and Expo / React Native end to end._
