@@ -643,6 +643,128 @@
           }
         }
       }
+    },
+    "/me/availability": {
+      "get": {
+        "tags": [
+          "availability"
+        ],
+        "summary": "Get My Availability",
+        "description": "The caller's availability for every weekday and shift. Slots never answered are unavailable. Worker only.",
+        "operationId": "get_my_availability",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAvailabilityPublic"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error: the envelope, with a code from `ErrorCode`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid token (`unauthenticated`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller is not a worker (`forbidden`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "availability"
+        ],
+        "summary": "Replace My Availability",
+        "description": "Replace the caller's whole availability. Slots left out become unavailable. Worker only.",
+        "operationId": "replace_my_availability",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceAvailabilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAvailabilityPublic"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error: the envelope, with a code from `ErrorCode`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid token (`unauthenticated`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller is not a worker (`forbidden`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -668,6 +790,59 @@
         ],
         "title": "AssignmentPublic",
         "description": "One staff member placed in one slot, at their own station."
+      },
+      "Availability": {
+        "type": "string",
+        "enum": [
+          "preferred",
+          "available",
+          "unavailable"
+        ],
+        "title": "Availability"
+      },
+      "AvailabilitySlotPublic": {
+        "properties": {
+          "weekday": {
+            "$ref": "#/components/schemas/Weekday"
+          },
+          "shift_id": {
+            "type": "integer",
+            "title": "Shift Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Availability"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "shift_id",
+          "status"
+        ],
+        "title": "AvailabilitySlotPublic",
+        "description": "The caller's answer for one slot: a weekday and a shift."
+      },
+      "AvailabilitySlotRequest": {
+        "properties": {
+          "weekday": {
+            "$ref": "#/components/schemas/Weekday"
+          },
+          "shift_id": {
+            "type": "integer",
+            "title": "Shift Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Availability"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "weekday",
+          "shift_id",
+          "status"
+        ],
+        "title": "AvailabilitySlotRequest"
       },
       "DemandCellPublic": {
         "properties": {
@@ -973,6 +1148,31 @@
         "title": "MyAssignmentPublic",
         "description": "One of the caller's own shifts: the day, the shift and the station they work."
       },
+      "MyAvailabilityPublic": {
+        "properties": {
+          "shifts": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftPublic"
+            },
+            "type": "array",
+            "title": "Shifts"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/AvailabilitySlotPublic"
+            },
+            "type": "array",
+            "title": "Slots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shifts",
+          "slots"
+        ],
+        "title": "MyAvailabilityPublic",
+        "description": "The caller's standing availability: every weekday and shift, repeating every week until changed."
+      },
       "MySchedulePublic": {
         "properties": {
           "week_start": {
@@ -1009,6 +1209,26 @@
         ],
         "title": "MySchedulePublic",
         "description": "The caller's own assignments in their restaurant's schedule of one week. Nobody else's data."
+      },
+      "ReplaceAvailabilityRequest": {
+        "properties": {
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/AvailabilitySlotRequest"
+            },
+            "type": "array",
+            "maxItems": 168,
+            "title": "Slots",
+            "description": "Slots left out are unavailable."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slots"
+        ],
+        "title": "ReplaceAvailabilityRequest",
+        "description": "The caller's whole availability. Restaurant and staff member come from the token: any other field is a 422."
       },
       "Role": {
         "type": "string",

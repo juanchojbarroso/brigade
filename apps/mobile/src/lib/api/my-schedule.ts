@@ -2,7 +2,7 @@ import type { MySchedulePublic } from "@brigade/api-client";
 import { queryOptions } from "@tanstack/react-query";
 
 import { apiClient } from "./client";
-import { fetchOrNull } from "./fetch-or-null";
+import { fetchOrNull } from "./request";
 
 /** The signed-in worker's own assignments of the week starting `weekStart` (a Monday), or `null` when the manager has
  * not generated that week yet. */

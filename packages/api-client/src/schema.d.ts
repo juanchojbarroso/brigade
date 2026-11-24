@@ -209,6 +209,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Availability
+         * @description The caller's availability for every weekday and shift. Slots never answered are unavailable. Worker only.
+         */
+        get: operations["get_my_availability"];
+        /**
+         * Replace My Availability
+         * @description Replace the caller's whole availability. Slots left out become unavailable. Worker only.
+         */
+        put: operations["replace_my_availability"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -222,6 +246,28 @@ export interface components {
             /** Shift Id */
             shift_id: number;
             staff_member: components["schemas"]["ScheduleStaffMemberPublic"];
+        };
+        /**
+         * Availability
+         * @enum {string}
+         */
+        Availability: "preferred" | "available" | "unavailable";
+        /**
+         * AvailabilitySlotPublic
+         * @description The caller's answer for one slot: a weekday and a shift.
+         */
+        AvailabilitySlotPublic: {
+            weekday: components["schemas"]["Weekday"];
+            /** Shift Id */
+            shift_id: number;
+            status: components["schemas"]["Availability"];
+        };
+        /** AvailabilitySlotRequest */
+        AvailabilitySlotRequest: {
+            weekday: components["schemas"]["Weekday"];
+            /** Shift Id */
+            shift_id: number;
+            status: components["schemas"]["Availability"];
         };
         /** DemandCellPublic */
         DemandCellPublic: {
@@ -352,6 +398,16 @@ export interface components {
             station: components["schemas"]["Station"];
         };
         /**
+         * MyAvailabilityPublic
+         * @description The caller's standing availability: every weekday and shift, repeating every week until changed.
+         */
+        MyAvailabilityPublic: {
+            /** Shifts */
+            shifts: components["schemas"]["ShiftPublic"][];
+            /** Slots */
+            slots: components["schemas"]["AvailabilitySlotPublic"][];
+        };
+        /**
          * MySchedulePublic
          * @description The caller's own assignments in their restaurant's schedule of one week. Nobody else's data.
          */
@@ -370,6 +426,17 @@ export interface components {
             shifts: components["schemas"]["ShiftPublic"][];
             /** Assignments */
             assignments: components["schemas"]["MyAssignmentPublic"][];
+        };
+        /**
+         * ReplaceAvailabilityRequest
+         * @description The caller's whole availability. Restaurant and staff member come from the token: any other field is a 422.
+         */
+        ReplaceAvailabilityRequest: {
+            /**
+             * Slots
+             * @description Slots left out are unavailable.
+             */
+            slots: components["schemas"]["AvailabilitySlotRequest"][];
         };
         /**
          * Role
@@ -1031,6 +1098,104 @@ export interface operations {
             };
             /** @description The caller's restaurant has no schedule for that week */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error: the envelope, with a code from `ErrorCode` */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_my_availability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAvailabilityPublic"];
+                };
+            };
+            /** @description No valid token (`unauthenticated`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not a worker (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error: the envelope, with a code from `ErrorCode` */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    replace_my_availability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceAvailabilityRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAvailabilityPublic"];
+                };
+            };
+            /** @description No valid token (`unauthenticated`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not a worker (`forbidden`) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

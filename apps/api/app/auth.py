@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends
@@ -51,3 +52,21 @@ def current_worker(user: CurrentUser) -> User:
 
 
 CurrentWorker = Annotated[User, Depends(current_worker)]
+
+
+@dataclass(frozen=True)
+class WorkerIdentity:
+    """Who a worker is, from the token only: their restaurant and the one staff member they are."""
+
+    restaurant_id: int
+    staff_member_id: int
+
+
+def current_worker_identity(worker: CurrentWorker) -> WorkerIdentity:
+    # A worker is exactly one staff member (a database check); if that ever fails, refuse rather than guess (X-SEC-05).
+    if worker.staff_member_id is None:
+        raise Forbidden()
+    return WorkerIdentity(restaurant_id=worker.restaurant_id, staff_member_id=worker.staff_member_id)
+
+
+CurrentWorkerIdentity = Annotated[WorkerIdentity, Depends(current_worker_identity)]

@@ -25,6 +25,10 @@ export type AssignmentPublic = components["schemas"]["AssignmentPublic"];
 export type ShortfallPublic = components["schemas"]["ShortfallPublic"];
 export type MySchedulePublic = components["schemas"]["MySchedulePublic"];
 export type MyAssignmentPublic = components["schemas"]["MyAssignmentPublic"];
+export type MyAvailabilityPublic = components["schemas"]["MyAvailabilityPublic"];
+export type AvailabilitySlotRequest = components["schemas"]["AvailabilitySlotRequest"];
+export type AvailabilitySlotPublic = components["schemas"]["AvailabilitySlotPublic"];
+export type Availability = components["schemas"]["Availability"];
 export type ScheduleStaffMemberPublic = components["schemas"]["ScheduleStaffMemberPublic"];
 /** Every API error body: `{ error: { code, message, details? } }`. */
 export type ErrorResponse = components["schemas"]["ErrorResponse"];

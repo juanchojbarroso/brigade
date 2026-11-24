@@ -4,6 +4,7 @@
   "main": "index.ts",
   "dependencies": {
     "@brigade/api-client": "workspace:*",
+    "@expo/vector-icons": "^15.1.1",
     "@tanstack/react-query": "^5.108.4",
     "expo": "~58.0.26",
     "expo-constants": "~58.0.16",

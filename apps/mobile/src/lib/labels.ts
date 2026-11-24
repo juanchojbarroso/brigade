@@ -1,4 +1,4 @@
-import type { ShiftPublic, Station, Weekday } from "@brigade/api-client";
+import type { Availability, ShiftPublic, Station, Weekday } from "@brigade/api-client";
 
 // UI copy comes from the client, not the API (X-DATE-03).
 export const STATION_LABELS: Record<Station, string> = { kitchen: "Kitchen", floor: "Floor" };
@@ -31,6 +31,21 @@ export const WEEKDAYS: Weekday[] = [
 
 /** A shift as the screen shows it, e.g. `Lunch 11:00–16:00`. */
 export function toShiftLabel(shift: ShiftPublic): string {
-  const name = shift.name.charAt(0).toUpperCase() + shift.name.slice(1);
-  return `${name} ${toHourLabel(shift.start_hour)}–${toHourLabel(shift.end_hour)}`;
+  return `${toShiftName(shift)} ${toHourLabel(shift.start_hour)}–${toHourLabel(shift.end_hour)}`;
 }
+
+export const AVAILABILITY_LABELS: Record<Availability, string> = {
+  preferred: "Preferred",
+  available: "Available",
+  unavailable: "Unavailable",
+};
+
+/** The options of an availability answer, in the order the selector shows them. */
+export const AVAILABILITY_OPTIONS: Availability[] = ["preferred", "available", "unavailable"];
+
+/** A shift's name as the screen shows it, e.g. `Lunch`. */
+export function toShiftName(shift: ShiftPublic): string {
+  return shift.name.charAt(0).toUpperCase() + shift.name.slice(1);
+}
+
+export const SAVED_MESSAGE = "Availability saved.";

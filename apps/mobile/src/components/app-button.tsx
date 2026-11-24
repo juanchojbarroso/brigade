@@ -3,20 +3,23 @@ import { Pressable, StyleSheet, Text } from "react-native";
 
 import { BORDER_WIDTH, FONT_FAMILY, FONT_SIZES, MIN_TOUCH_TARGET, SPACING, usePalette } from "@/lib/theme";
 
-type AppButtonProps = { label: string; onPress: () => void };
+type AppButtonProps = { label: string; onPress: () => void; isDisabled?: boolean };
 
-export function AppButton({ label, onPress }: AppButtonProps): ReactElement {
+export function AppButton({ label, onPress, isDisabled = false }: AppButtonProps): ReactElement {
   const palette = usePalette();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: isDisabled }}
+      disabled={isDisabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         {
           borderColor: palette.border,
           backgroundColor: pressed ? palette.primary : palette.background,
+          opacity: isDisabled ? 0.5 : 1,
         },
       ]}
     >

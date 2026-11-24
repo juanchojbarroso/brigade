@@ -5,12 +5,12 @@ from fastapi import APIRouter, Depends, status
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from sqlmodel import Session
 
-from app.auth import CurrentManager, CurrentWorker
+from app.auth import CurrentManager, CurrentWorkerIdentity
 from app.clock import utc_now
 from app.db import get_session
 from app.domain.demand import Weekday
 from app.domain.scheduling import solve_schedule
-from app.errors import ErrorResponse, Forbidden, NotFound
+from app.errors import ErrorResponse, NotFound
 from app.models import Station
 from app.routes.team import ShiftPublic
 from app.services.schedule import ScheduleData, Solver, load_my_schedule, load_schedule, replace_schedule
@@ -177,12 +177,9 @@ class MySchedulePublic(BaseModel):
     },
 )
 def get_my_schedule(
-    week_start: WeekStart, worker: CurrentWorker, session: Annotated[Session, Depends(get_session)]
+    week_start: WeekStart, worker: CurrentWorkerIdentity, session: Annotated[Session, Depends(get_session)]
 ) -> MySchedulePublic:
     """The caller's own assignments of the week that starts on `week_start` (a Monday). Worker only."""
-    # A worker is exactly one staff member (a database check); if that ever fails, refuse rather than guess (X-SEC-05).
-    if worker.staff_member_id is None:
-        raise Forbidden()
     data = load_my_schedule(session, worker.restaurant_id, worker.staff_member_id, week_start)
     if data is None:
         raise NotFound()
