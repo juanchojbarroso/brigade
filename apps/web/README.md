@@ -1,6 +1,6 @@
 # apps/web
 
-Manager dashboard. Next.js 16 (App Router) · TypeScript · Tailwind · shadcn/ui · TanStack Query · Vitest.
+Manager dashboard. Next.js 16 (App Router) · TypeScript · Tailwind · TanStack Query · Vitest. shadcn/ui is planned, not installed yet (see `DESIGN.md` → Stack).
 
 Rules: `.claude/rules/typescript.md` + `.claude/rules/web.md`.
 

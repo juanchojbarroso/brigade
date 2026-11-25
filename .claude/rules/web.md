@@ -20,9 +20,9 @@ Next 16 has breaking changes vs. training data. After scaffolding, read the `app
 - Shareable state (selected week, filters) lives in the URL [RX-HK-02].
 - The API base URL comes from env; no secrets in `NEXT_PUBLIC_*` [RX-SEC-01]; implements X-CFG-02.
 
-## Styling (adapted: Tailwind + shadcn/ui instead of CSS Modules)
+## Styling (adapted: Tailwind, plus shadcn/ui once needed, instead of CSS Modules)
 
-- Visual decisions come from `DESIGN.md`. Add components with the official shadcn MCP or CLI, then apply its brutalist pass in the same commit.
+- Visual decisions come from `DESIGN.md`. shadcn/ui is not installed yet: add it only when a slice needs an interactive primitive (`Dialog`, `DropdownMenu`, `Select`, `Popover`; `DESIGN.md` → Stack). From then on, add components with the official shadcn MCP or CLI and apply its brutalist pass in the same commit.
 - No literal colours, spacing or radii in components. Use shadcn semantic tokens (`bg-background`, `text-muted-foreground`, `bg-primary`…) defined as CSS variables in `globals.css` [RX-CSS-01…03].
 - Dark mode only redefines the tokens [RX-CSS-02]. Heatmap/chart colours are tokens too (`--chart-1…5`).
 - Respect `prefers-reduced-motion` [RX-CSS-09]. Never remove focus outlines without a replacement [RX-CSS-10].

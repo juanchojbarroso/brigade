@@ -47,7 +47,7 @@ flowchart LR
 | Layer       | Tech                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------- |
 | API         | FastAPI · Pydantic · SQLModel · SQLite · OR-Tools (CP-SAT) · pytest · ruff · uv                   |
-| Web         | Next.js 16 · React 19 · Tailwind · shadcn/ui · Vitest                                             |
+| Web         | Next.js 16 · React 19 · Tailwind · Vitest (shadcn/ui planned, see `DESIGN.md` → Stack)            |
 | Mobile      | Expo SDK 58 (runs in Expo Go) · React Native · TanStack Query · jest-expo                         |
 | Shared      | `@brigade/api-client`: types, errors and week helpers, generated from OpenAPI                     |
 | CI / deploy | GitHub Actions · Vercel (web) · Render (API) · EAS Update (mobile, on every push that touches it) |

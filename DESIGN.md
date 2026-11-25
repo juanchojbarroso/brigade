@@ -103,14 +103,16 @@ This file is the **source of truth** for visual decisions. Tokens in code must m
 
 ## Stack
 
-|            | Web (`apps/web`)                                    | Mobile (`apps/mobile`)                                                         |
-| ---------- | --------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Components | shadcn/ui (Radix), copied into `src/components/ui/` | React Native Reusables (shadcn port)                                           |
-| Styling    | Tailwind v4, CSS variables                          | Uniwind (Tailwind v4) if it runs in Expo Go on SDK 58; otherwise NativeWind v4 |
-| Font       | IBM Plex Mono via `next/font`                       | IBM Plex Mono via `expo-font`                                                  |
-| Icons      | `lucide-react`                                      | `lucide-react-native`                                                          |
+|            | Web (`apps/web`)                                                         | Mobile (`apps/mobile`)                                                         |
+| ---------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Components | shadcn/ui (Radix), copied into `src/components/ui/` (planned, see below) | React Native Reusables (shadcn port)                                           |
+| Styling    | Tailwind v4, CSS variables                                               | Uniwind (Tailwind v4) if it runs in Expo Go on SDK 58; otherwise NativeWind v4 |
+| Font       | IBM Plex Mono via `next/font`                                            | IBM Plex Mono via `expo-font`                                                  |
+| Icons      | `lucide-react`                                                           | `lucide-react-native`                                                          |
 
 **Tokens** live in `packages/design-tokens` (`tokens.css` with `:root` and `.dark`, plus `tokens.ts` for places that can't read CSS such as the React Navigation theme and `StatusBar`). The package is created by the first UI slice that needs it, not before. If web and mobile turn out to need incompatible variable formats, each app keeps its own copy and these values stay the reference.
+
+**When shadcn/ui comes in:** not installed yet. Current components are hand-written with Tailwind and the semantic tokens, which already use shadcn's names (`bg-background`, `text-muted-foreground`…). shadcn is added by the first web slice that needs an interactive primitive that is hard to make accessible by hand (`Dialog`, `DropdownMenu`, `Select`, `Popover`), so Radix handles focus, keyboard and ARIA. Simple markup (tables, headers, alerts) stays hand-written.
 
 **Tooling:** the official shadcn MCP (`npx shadcn@latest mcp`) is added to `.mcp.json` in the first web slice, once `components.json` exists. No community MCPs.
 
