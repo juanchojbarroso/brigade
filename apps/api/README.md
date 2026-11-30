@@ -19,7 +19,7 @@ With `DEMO_MODE=true`, every start drops and re-seeds the database with two fake
 
 With `DEMO_MODE=true`, `GET /demo/users` lists them with their demo token, and `GET /me` with `Authorization: Bearer <token>` says who you are. With it off (the default), `/demo/users` is 404 and every token is rejected with 401.
 
-**Never set `DEMO_MODE=true` on an API that is reachable from the internet.** `/demo/users` is public and hands out every user's token, managers included, so anyone could act as any restaurant.
+**Never set `DEMO_MODE=true` on an API that holds real data.** The public demo runs with it on only because its data is fake and rebuilt on every start. `/demo/users` is public and hands out every user's token, managers included, so anyone could act as any restaurant.
 
 There are no migrations: the schema is built by `create_all`. With `DEMO_MODE=true` that happens on every start. A `brigade.db` built without it keeps its old schema (e.g. foreign keys without `ON DELETE CASCADE`, which regenerating a schedule needs): delete the file to rebuild it.
 

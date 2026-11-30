@@ -83,4 +83,8 @@ With `DEMO_MODE` on, anyone who can reach the API can pick any seeded user. Tena
 - [`docs/demo.md`](docs/demo.md): the 3-minute demo script
 - [`AGENTS.md`](AGENTS.md) and [`.claude/rules/`](.claude/rules): the rules AI agents follow in this repo
 
+## License
+
+[MIT](LICENSE). To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
+
 _Built to learn FastAPI and Expo / React Native end to end._

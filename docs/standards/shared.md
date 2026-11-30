@@ -1,6 +1,6 @@
 # Brigade code standards
 
-Distilled from the maintainer's private code-standards vault (reverse-engineered from `fastapi/full-stack-fastapi-template` and a Next.js 16 reference app), keeping only what applies to Brigade. Last distilled 2026-11-24.
+Distilled from the maintainer's own code-standards notes, keeping only what applies to Brigade. Last distilled 2026-11-24.
 
 ## How the standards are layered
 
