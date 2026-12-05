@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 
-import { ApiHealth, ApiHealthSkeleton } from "@/components/api-health";
 import { AppHeader } from "@/components/app-header";
 import { CurrentUser, CurrentUserSkeleton } from "@/components/current-user";
 import { DemandHeatmap, DemandHeatmapSkeleton } from "@/components/demand-heatmap";
@@ -38,14 +37,6 @@ export default function HomePage() {
           </h2>
           <Suspense fallback={<StaffingNeedSkeleton />}>
             <StaffingNeed />
-          </Suspense>
-        </section>
-        <section aria-labelledby="api-health-title" className="border-border mt-6 border-2 p-4">
-          <h2 id="api-health-title" className="mb-2 text-lg font-bold uppercase">
-            API health
-          </h2>
-          <Suspense fallback={<ApiHealthSkeleton />}>
-            <ApiHealth />
           </Suspense>
         </section>
       </main>

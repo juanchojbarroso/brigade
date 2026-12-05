@@ -26,4 +26,13 @@ describe("AppHeader", () => {
     expect(screen.getByRole("link", { name: "Schedule" }).getAttribute("href")).toBe("/schedule");
     expect(screen.getByRole("link", { name: "Schedule" }).getAttribute("aria-current")).toBe("page");
   });
+
+  it("links to the status page, so API health has its own place outside the home page", () => {
+    // Act
+    render(<AppHeader current="status" />);
+
+    // Assert
+    expect(screen.getByRole("link", { name: "Status" }).getAttribute("href")).toBe("/status");
+    expect(screen.getByRole("link", { name: "Status" }).getAttribute("aria-current")).toBe("page");
+  });
 });
