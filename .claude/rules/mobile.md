@@ -11,6 +11,7 @@ Expo changes every SDK: check the versioned docs (`https://docs.expo.dev/version
 
 - Install native-touching packages with `npx expo install`, never plain `pnpm add`.
 - Must run in **Expo Go**: no custom native code, no config plugins that need a dev build.
+- Also ships as a website (`expo export -p web`, Vercel, `mobile.brigade.juanchojbarroso.com`). Anything native-only gets a `.web.ts` variant. The token on the web lives in memory only (`src/lib/session.web.ts`): SecureStore has no web build and X-SEC-04 forbids `localStorage`, so a reload signs out (X-SEC-05).
 - The API base URL comes from `EXPO_PUBLIC_API_URL`; on a real device it is the laptop's LAN IP, never `localhost`. `EXPO_PUBLIC_*` is public (X-CFG-02).
 - Same TS, naming, error and TanStack Query rules as `typescript.md`. Shared logic goes in `packages/`, not copied from web.
 - Structure: `src/screens/` (compose only), `src/components/`, `src/hooks/`, `src/lib/{api,errors,config}.ts`.

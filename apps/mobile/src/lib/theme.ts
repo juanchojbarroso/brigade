@@ -28,6 +28,7 @@ export const SPACING = { half: 4, unit: 8, double: 16, triple: 24 } as const;
 export const FONT_SIZES = { small: 14, body: 16, heading: 24 } as const;
 export const BORDER_WIDTH = 2;
 export const MIN_TOUCH_TARGET = 44; // pt (iOS HIG)
+export const WEB_MAX_WIDTH = 480; // px: the web build shows the app at phone width
 export const FONT_FAMILY = "monospace";
 
 export type Palette = (typeof COLORS)[keyof typeof COLORS];
