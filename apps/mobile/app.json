@@ -23,7 +23,7 @@
     },
     "plugins": ["expo-secure-store"],
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "sdkVersion"
     },
     "extra": {
       "eas": {
