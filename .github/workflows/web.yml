@@ -48,10 +48,10 @@ jobs:
       - run: pnpm -r test
       # Build-only errors (e.g. cacheComponents prerender) surface only here. Placeholder URL: the build never calls the API.
       - run: pnpm --filter web build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000
       # The worker app also ships as a website (mobile.brigade.juanchojbarroso.com); a web-only break fails here.
       - name: Worker app web export
         run: pnpm --filter mobile exec expo export -p web
         env:
           EXPO_PUBLIC_API_URL: https://api.test
-        env:
-          NEXT_PUBLIC_API_URL: http://localhost:8000
