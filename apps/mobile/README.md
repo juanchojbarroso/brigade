@@ -28,6 +28,6 @@ Expo Go opens the published JS bundle from a QR code, against the deployed API. 
 1. One time (done for this repo): `npx eas-cli login`, then in `apps/mobile` run `npx eas-cli init` and `npx eas-cli update:configure`. They write `extra.eas.projectId` and `updates.url` into `app.json`; commit that.
 2. Publish, with the deployed API baked in (`EXPO_PUBLIC_*` is inlined at export time, so change it → publish again):
    `cd apps/mobile && EXPO_PUBLIC_API_URL=https://brigade-api.onrender.com npx eas-cli update --branch main --message "demo" --environment production`
-3. Open the update's page in the EAS dashboard (the command prints the link) and scan its QR code with Expo Go. The README links to that page.
+3. Scan the branch's QR code with Expo Go: [`qr.expo.dev` for the `main` branch](https://qr.expo.dev/eas-update?projectId=bc9eb9d1-b9fb-47c3-b1c6-d4b674134960&branchId=01a20eec-d010-7f49-80cb-8b011a6d2724). It always opens the latest update on `main`, so it never changes after a publish (the README links to it). The branch ID comes from `npx eas-cli branch:view main`; add `&format=url` to the link to see the `exp://` URL it encodes. The EAS dashboard's update page needs an Expo login, so it is not a public link.
 
 If Expo Go can't load the update, use the fallback: `EXPO_PUBLIC_API_URL=https://brigade-api.onrender.com pnpm mobile -- --tunnel` and scan the terminal QR code. The tunnel works across networks, at the cost of a slower start.
