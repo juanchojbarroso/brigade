@@ -8,10 +8,10 @@
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
 ![Expo SDK 58](https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo)
 
-|                  | Manager (web)                                                      | Worker (phone, Expo Go)                                                                         |
-| ---------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| **What they do** | Read demand, generate the week, review coverage and satisfaction   | Set availability, see their own shifts, move between weeks                                      |
-| **Try it**       | [brigade.juanchojbarroso.com](https://brigade.juanchojbarroso.com) | [Open the update's QR code](https://expo.dev/accounts/juanchojbarroso/projects/brigade/updates) |
+|                  | Manager (web)                                                      | Worker (Expo app, also on the web)                                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **What they do** | Read demand, generate the week, review coverage and satisfaction   | Set availability, see their own shifts, move between weeks                                                                                                                                                     |
+| **Try it**       | [brigade.juanchojbarroso.com](https://brigade.juanchojbarroso.com) | In a browser: [mobile.brigade.juanchojbarroso.com](https://mobile.brigade.juanchojbarroso.com). Native, in Expo Go: [the update's QR code](https://expo.dev/accounts/juanchojbarroso/projects/brigade/updates) |
 
 > Everything runs on free plans (Vercel, Render, Expo), no card. The API sleeps when idle: open [`/health`](https://brigade-api.onrender.com/health) a minute before showing it. Walkthrough: [`docs/demo.md`](docs/demo.md) (3 minutes).
 
@@ -44,13 +44,13 @@ flowchart LR
 
 ## Stack
 
-| Layer       | Tech                                                                                              |
-| ----------- | ------------------------------------------------------------------------------------------------- |
-| API         | FastAPI · Pydantic · SQLModel · SQLite · OR-Tools (CP-SAT) · pytest · ruff · uv                   |
-| Web         | Next.js 16 · React 19 · Tailwind · Vitest (shadcn/ui planned, see `DESIGN.md` → Stack)            |
-| Mobile      | Expo SDK 58 (runs in Expo Go) · React Native · TanStack Query · jest-expo                         |
-| Shared      | `@brigade/api-client`: types, errors and week helpers, generated from OpenAPI                     |
-| CI / deploy | GitHub Actions · Vercel (web) · Render (API) · EAS Update (mobile, on every push that touches it) |
+| Layer       | Tech                                                                                                |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| API         | FastAPI · Pydantic · SQLModel · SQLite · OR-Tools (CP-SAT) · pytest · ruff · uv                     |
+| Web         | Next.js 16 · React 19 · Tailwind · Vitest (shadcn/ui planned, see `DESIGN.md` → Stack)              |
+| Mobile      | Expo SDK 58 (Expo Go, and the web via react-native-web) · React Native · TanStack Query · jest-expo |
+| Shared      | `@brigade/api-client`: types, errors and week helpers, generated from OpenAPI                       |
+| CI / deploy | GitHub Actions · Vercel (web) · Render (API) · EAS Update (mobile, on every push that touches it)   |
 
 ## Run it locally
 

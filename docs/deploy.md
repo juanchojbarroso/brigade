@@ -26,4 +26,12 @@ Build: `pip install uv && uv sync --frozen --no-dev`. Start: `.venv/bin/fastapi 
 
 Render's free plan sleeps after ~15 min idle and takes 30–60 s to wake. The web waits up to 90 s (`API_TIMEOUT_MS`; the page's `maxDuration` is 120 s, so keep Vercel's Fluid compute on, its default) and shows a loading state, then a "may be waking up" message with a retry link.
 
-**Mobile (worker)**: published with EAS Update on Expo's free plan and opened in Expo Go. Steps and the `--tunnel` fallback: [`apps/mobile/README.md`](../apps/mobile/README.md#publish-for-the-demo-eas-update-free-plan).
+**Worker app on the web (Vercel, second project)**: root directory `apps/mobile`. [`apps/mobile/vercel.json`](../apps/mobile/vercel.json) sets the build (`expo export -p web`) and the output (`dist`). Keep "Include files outside the root directory" on, as for the web. Domain: `mobile.brigade.juanchojbarroso.com`.
+
+| Setting               | Value                                   | Why                                                                      |
+| --------------------- | --------------------------------------- | ------------------------------------------------------------------------ |
+| `EXPO_PUBLIC_API_URL` | `https://<render-service>.onrender.com` | API base URL. Public and inlined at build time: change it, then redeploy |
+
+Add `https://mobile.brigade.juanchojbarroso.com` to Render's `CORS_ORIGINS`: a browser enforces CORS, Expo Go does not. Preview deploys are not in `CORS_ORIGINS`, so they cannot call the API.
+
+**Mobile (worker), native**: published with EAS Update on Expo's free plan and opened in Expo Go. Steps and the `--tunnel` fallback: [`apps/mobile/README.md`](../apps/mobile/README.md#publish-for-the-demo-eas-update-free-plan).

@@ -1,6 +1,6 @@
 # apps/mobile
 
-Worker app. Expo SDK 58 (runs in Expo Go) · React Native · TypeScript · TanStack Query · jest-expo.
+Worker app. Expo SDK 58 (runs in Expo Go and on the web) · React Native · TypeScript · TanStack Query · jest-expo.
 
 Rules: `.claude/rules/typescript.md` + `.claude/rules/mobile.md`. Talks to the API only through `@brigade/api-client`.
 
@@ -10,6 +10,10 @@ Rules: `.claude/rules/typescript.md` + `.claude/rules/mobile.md`. Talks to the A
 2. Point the app at your laptop's **LAN IP**, never `localhost` (a phone cannot reach it): copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL`.
 3. `pnpm mobile`, then scan the QR code with Expo Go. Phone and laptop must be on the same network.
 4. Pick a worker, see your week. The manager generates the schedule in the web app (`/schedule`).
+
+## On the web
+
+The same code runs in a browser through `react-native-web`: press `w` in `pnpm mobile`, or build it with `EXPO_PUBLIC_API_URL=… pnpm --filter mobile exec expo export -p web` (output in `dist/`). It is deployed to `https://mobile.brigade.juanchojbarroso.com` (see [`docs/deploy.md`](../../docs/deploy.md)). On the web the demo token lives only in memory (`src/lib/session.web.ts`), so reloading the page signs out. The API must list the site's origin in `CORS_ORIGINS`.
 
 `EXPO_PUBLIC_*` is public: never put a secret there.
 

@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "apps/web/**"
+      - "apps/mobile/**"
       - "packages/**"
       - "apps/api/**" # API changes must keep the generated client in sync
       - ".github/workflows/web.yml"
@@ -14,6 +15,7 @@ on:
     branches: [main]
     paths:
       - "apps/web/**"
+      - "apps/mobile/**"
       - "packages/**"
       - "apps/api/**"
       - ".github/workflows/web.yml"
@@ -48,3 +50,8 @@ jobs:
       - run: pnpm --filter web build
         env:
           NEXT_PUBLIC_API_URL: http://localhost:8000
+      # The worker app also ships as a website (mobile.brigade.juanchojbarroso.com); a web-only break fails here.
+      - name: Worker app web export
+        run: pnpm --filter mobile exec expo export -p web
+        env:
+          EXPO_PUBLIC_API_URL: https://api.test
