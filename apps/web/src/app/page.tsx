@@ -4,6 +4,7 @@ import { AppHeader } from "@/components/app-header";
 import { CurrentUser, CurrentUserSkeleton } from "@/components/current-user";
 import { DemandHeatmap, DemandHeatmapSkeleton } from "@/components/demand-heatmap";
 import { StaffingNeed, StaffingNeedSkeleton } from "@/components/staffing-need";
+import { WorkerApp } from "@/components/worker-app";
 
 // Seconds Vercel lets this render run: above API_TIMEOUT_MS so a cold API ends in our message, not a 504.
 // Must be a literal for static analysis. Hobby with Fluid compute (the default) allows up to 300.
@@ -38,6 +39,12 @@ export default function HomePage() {
           <Suspense fallback={<StaffingNeedSkeleton />}>
             <StaffingNeed />
           </Suspense>
+        </section>
+        <section aria-labelledby="worker-app-title" className="border-border mt-6 border-2 p-4">
+          <h2 id="worker-app-title" className="mb-2 text-lg font-bold uppercase">
+            Worker app
+          </h2>
+          <WorkerApp />
         </section>
       </main>
     </>
